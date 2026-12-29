@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DLFromZero &middot; Day 84 &mdash; Graph Neural Networks</title>
+<style>
+  :root { --ink:#0f172a; --sub:#475569; --line:#e2e8f0; --bg:#f8fafc; --accent:#be123c;
+          --edges:#257de0; --blind:#f47230; --own:#00b894; --ca:#6a4ce2; --cb:#f2a600; --mix:#d5d9e0; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Inter",system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1152px; margin:0 auto; padding:16px; }
+  @media (min-width:768px){ .wrap { padding:24px; } }
+  header { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  header .wrap { padding-top:14px; padding-bottom:14px; }
+  @media (max-width:640px){ header { position:static; } }
+  .kicker { font-size:12px; font-weight:800; letter-spacing:.16em; color:var(--accent); margin:0 0 6px; }
+  h1 { font-size:19px; line-height:1.45; font-weight:900; margin:0 0 12px; }
+  @media (min-width:768px){ h1 { font-size:22px; } }
+  h2 { font-size:22px; font-weight:900; margin:0 0 8px; }
+  h3 { font-size:19px; font-weight:800; margin:14px 0 8px; }
+  p { line-height:1.6; margin:0 0 12px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:600; padding:8px 20px; border:0; border-radius:8px; background:#f1f5f9; cursor:pointer; }
+  .tabs button.tab-active { background:#0f172a; color:#fff; }
+  .hidden { display:none; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.12); padding:20px; min-width:0; }
+  @media (max-width:640px){ .card { padding:16px; } }
+  .stack > * + * { margin-top:20px; }
+  .grid2 { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px){ .grid2 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .lbl { font-size:13px; font-weight:800; color:#334155; margin:0 0 6px; }
+  .big { font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; margin:0; line-height:1.2; }
+  .note { font-size:13px; color:#475569; margin:8px 0 0; line-height:1.55; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:11.5px; overflow-x:auto; line-height:1.4; margin:0; white-space:pre; }
+  code { background:#f1f5f9; padding:1px 4px; border-radius:4px; font-size:.92em; }
+  .tblwrap { overflow-x:auto; }
+  table.num { border-collapse:collapse; width:100%; min-width:520px; }
+  table.num td, table.num th { padding:4px 9px; font-variant-numeric:tabular-nums; }
+  table.num th { font-size:11.5px; color:#64748b; text-align:right; font-weight:700; }
+  table.num th:first-child, table.num td:first-child { text-align:left; }
+  table.num td { text-align:right; font-size:13px; border-top:1px solid var(--line); }
+  tr.here td { background:#f0fdfa; font-weight:700; }
+  tr.dim td { color:#94a3b8; }
+  .ok { color:#166534; font-weight:800; }
+  .warn { color:#991b1b; font-weight:800; }
+  #selftest div { display:grid; grid-template-columns:52px 1fr; gap:8px; font-size:12.5px; padding:3px 0; border-top:1px solid var(--line); align-items:start; }
+  #selftest div span.m { grid-column:2; font-size:11.5px; color:#64748b; }
+  .ctl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 12px; }
+  .ctl label { font-size:13px; font-weight:600; color:#334155; display:flex; gap:8px; align-items:center; }
+  .ctl input[type=range] { width:150px; accent-color:#0f172a; }
+  .ctl select { font:inherit; font-size:13px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; }
+  .b { font:inherit; font-size:13px; font-weight:600; padding:7px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--ink); cursor:pointer; }
+  .b[aria-pressed=true] { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .b:disabled { color:#94a3b8; cursor:default; }
+  button:focus-visible, select:focus-visible, input:focus-visible, svg [tabindex]:focus-visible { outline:3px solid #0f172a; outline-offset:2px; }
+  svg { display:block; width:100%; height:auto; }
+  svg text { font-family:inherit; }
+  .canvas { border:1px solid var(--line); border-radius:12px; background:#fcfdff; touch-action:manipulation; }
+  table.msg { border-collapse:collapse; width:100%; margin:0 0 10px; }
+  table.msg caption { text-align:left; font-size:13px; font-weight:800; padding:0 0 3px; }
+  table.msg th { font-size:11.5px; color:#64748b; font-weight:700; text-align:right; padding:2px 6px; }
+  table.msg td { font-size:13px; font-variant-numeric:tabular-nums; text-align:right; padding:3px 6px; border-top:1px solid var(--line); }
+  table.msg th:first-child, table.msg td:first-child { text-align:left; }
+  table.msg tr.sum td { font-weight:800; background:#eff6ff; }
+  .legend { display:flex; gap:6px 16px; flex-wrap:wrap; font-size:12.5px; color:#334155; margin:0 0 6px; }
+  .legend i { display:inline-block; width:16px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  .legend i.dot { width:11px; height:11px; border-radius:50%; }
+  .tiles { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); margin:0 0 14px; }
+  .tile { border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .tile p { margin:0; }
+  .tile .s { font-size:12.5px; color:#475569; line-height:1.45; }
+  .chart { position:relative; }
+  .tip { position:absolute; pointer-events:none; background:#0f172a; color:#fff; font-size:12px; line-height:1.5; padding:6px 9px; border-radius:8px; white-space:nowrap; z-index:5; display:none; }
+  .tip i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+  details summary { cursor:pointer; font-size:13px; font-weight:600; color:#334155; margin:10px 0 6px; }
+  .pairs { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); }
+  .pairs > div { border:1px solid var(--line); border-radius:12px; padding:8px; }
+  .pairs .two { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .synth { border-left:3px solid var(--accent); padding:2px 0 2px 12px; font-size:14px; color:#334155; }
+  .stepn { font-size:12px; font-weight:800; color:var(--accent); margin:0; }
+  footer { border-top:1px solid var(--line); margin-top:28px; padding:18px 0 40px; font-size:13px; color:#475569; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">DLFROMZERO &middot; DAY 84</p>
+    <h1>Graph Neural Networks: let every node listen to its neighbours, then measure when that helps, when it hurts, and what it can never see</h1>
+    <div class="tabs">
+      <button id="tabLook" class="tab-active" onclick="showTab('look')">Look</button>
+      <button id="tabUnd" onclick="showTab('und')">Understand</button>
+      <button id="tabBuild" onclick="showTab('build')">Build</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section id="look" class="stack">
+  <div class="card">
+    <h2>Click a node, read its messages</h2>
+    <p>
+      Each node starts with two numbers, shown under it. In every layer a node collects the
+      numbers of its neighbours and itself, and squashes them into one new pair. There are no
+      learned weights here, so you can check each line by hand.
+    </p>
+    <div class="ctl">
+      <button class="b" data-mode="inspect" aria-pressed="true">Inspect</button>
+      <button class="b" data-mode="edge" aria-pressed="false">Add or cut an edge</button>
+      <button class="b" data-mode="add" aria-pressed="false">Add a node</button>
+      <button class="b" data-mode="del" aria-pressed="false">Remove a node</button>
+      <button class="b" data-mode="flip" aria-pressed="false">Swap colour</button>
+      <label>Start from <select id="pgPreset"><option value="house">two groups and a bridge</option><option value="star">a star</option><option value="hexagon">a hexagon</option><option value="triangles">two triangles</option></select></label>
+    </div>
+    <div class="grid2">
+      <div>
+        <svg id="pg" class="canvas" viewBox="0 0 440 290" role="group" aria-label="Editable graph"></svg>
+        <p class="note" id="pgHint"></p>
+      </div>
+      <div>
+        <div class="ctl">
+          <label>Aggregator <select id="pgKind"><option value="gcn">GCN: scaled sum</option><option value="mean">mean</option><option value="sum">sum</option><option value="max">max</option><option value="listed">by list position (broken)</option></select></label>
+          <label>Layers <input type="range" id="pgLayers" min="0" max="4" value="2" /><b id="pgLayersV">2</b></label>
+        </div>
+        <div id="pgMsgs"></div>
+        <div class="ctl" style="margin-top:4px">
+          <button class="b" id="pgShuffle">Shuffle every neighbour list</button>
+        </div>
+        <p class="note" id="pgShuffleNote"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Train it, with the edges and without them</h2>
+    <p class="synth">
+      The data below is synthetic. I generate a graph of 60 nodes in two communities (left and
+      right) and give each node six noisy numbers. Everything comes from a seed, shown under the
+      controls. No real network is involved.
+    </p>
+    <div class="ctl" style="margin-top:12px">
+      <label>Edges inside a community <input type="range" id="trH" min="0" max="100" step="5" value="85" /><b id="trHV"></b></label>
+      <label>Labelled nodes per community <input type="range" id="trL" min="1" max="10" value="4" /><b id="trLV"></b></label>
+      <label>Layers <input type="range" id="trD" min="1" max="12" value="2" /><b id="trDV"></b></label>
+      <button class="b" id="trNew">New graph</button>
+    </div>
+    <div class="tiles" id="trTiles"></div>
+    <div class="legend"><span><i class="dot" style="background:var(--ca)"></i>predicted: left community</span><span><i class="dot" style="background:var(--cb)"></i>predicted: right community</span><span><i class="dot" style="background:#fff;border:3px solid #0f172a"></i>label was shown in training</span><span><b style="color:#991b1b">&times;</b> wrong</span></div>
+    <div class="grid2">
+      <div><p class="lbl">Trained with the edges (a GCN)</p><svg id="trA" class="canvas" viewBox="0 0 440 300" role="img" aria-label="Predictions of the network that uses the edges"></svg></div>
+      <div><p class="lbl">The same network, edges ignored</p><svg id="trB" class="canvas" viewBox="0 0 440 300" role="img" aria-label="Predictions of the network that ignores the edges"></svg></div>
+    </div>
+    <p class="lbl" style="margin-top:16px">Accuracy on the unlabelled nodes, by training step</p>
+    <div id="trChart" class="chart"></div>
+    <p class="note" id="trNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>What if neighbours disagree?</h2>
+    <p>
+      Here I sweep the share of edges that stay inside a community, from none to all. Each point
+      is the average of 30 synthetic graphs (seeds 1 to 30). The shaded band is one standard error.
+    </p>
+    <div class="ctl">
+      <button class="b" id="hTwo" aria-pressed="true">Two communities</button>
+      <button class="b" id="hFour" aria-pressed="false">Four communities</button>
+      <button class="b" id="hRun">Re-run this sweep in my browser</button>
+      <span class="note" id="hRunNote" style="margin:0"></span>
+    </div>
+    <p class="lbl" id="hTitle"></p>
+    <div id="hChart" class="chart"></div>
+    <p class="note" id="hNote"></p>
+    <details><summary>Show the numbers as a table</summary><div class="tblwrap"><table class="num" id="hTable"></table></div></details>
+  </div>
+
+  <div class="card">
+    <h2>What depth does</h2>
+    <p>
+      Every extra layer averages again. The first chart follows the graph you trained on above:
+      how much difference between nodes is left after each round, with no weights at all.
+    </p>
+    <p class="lbl">Difference between nodes that is left, as a share of the start (log scale)</p>
+    <div id="sChart" class="chart"></div>
+    <p class="note" id="sNote"></p>
+    <div class="grid2" style="margin-top:18px">
+      <div>
+        <p class="lbl">Accuracy of trained networks, by number of layers</p>
+        <div id="dChart" class="chart"></div>
+        <p class="note">Average of 20 synthetic graphs, 120 training steps each.</p>
+      </div>
+      <div>
+        <p class="lbl">One trained layer on features smoothed k times</p>
+        <div id="wChart" class="chart"></div>
+        <p class="note">Same 20 graphs. &ldquo;Stretched back&rdquo; removes the part all nodes share and rescales the rest.</p>
+      </div>
+    </div>
+    <details><summary>Show the numbers as tables</summary>
+      <div class="tblwrap"><table class="num" id="dTable"></table></div>
+      <div class="tblwrap" style="margin-top:12px"><table class="num" id="wTable"></table></div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>A hexagon and two triangles</h2>
+    <p>
+      Six nodes, six edges, every node has two neighbours, yet clearly not the same graph. A
+      random three-layer network with a sum aggregator reads each one and returns four numbers.
+      Try to make it tell them apart.
+    </p>
+    <div class="ctl">
+      <button class="b" data-feat="same" aria-pressed="true">All nodes start equal</button>
+      <button class="b" data-feat="id" aria-pressed="false">Number the nodes</button>
+      <button class="b" data-feat="coin" aria-pressed="false">Mark nodes +1 or &minus;1 at random</button>
+      <button class="b" id="cxRename">Rename the hexagon's nodes</button>
+    </div>
+    <div class="grid2">
+      <svg id="cxA" class="canvas" viewBox="0 0 300 200" role="img" aria-label="Hexagon"></svg>
+      <svg id="cxB" class="canvas" viewBox="0 0 300 200" role="img" aria-label="Two triangles"></svg>
+    </div>
+    <div class="tblwrap" style="margin-top:12px"><table class="num" id="cxTable"></table></div>
+    <p class="note" id="cxNote"></p>
+    <div id="cxCoin" class="hidden">
+      <div class="ctl" style="margin-top:12px"><button class="b" id="cxFlip">Draw new marks</button><button class="b" id="cxFlip100">Draw 100 times</button></div>
+      <div class="tblwrap"><table class="num" id="cxCoinTable"></table></div>
+    </div>
+    <p class="lbl" style="margin-top:18px">All four pairs of six-node graphs that no such network can separate</p>
+    <div class="pairs" id="cxPairs"></div>
+    <p class="note" id="cxPairsNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Self-check</h2>
+    <p class="note" style="margin:0 0 10px">Running in your browser now, against the same engine as the panels above.</p>
+    <div id="selftest"><p class="note">Checks are running.</p></div>
+  </div>
+</section>
+
+<section id="und" class="stack hidden">
+  <div class="card">
+    <h2>From one node's point of view</h2>
+    <p>
+      Eleven ideas, in the order I needed them. All training results come from synthetic graphs
+      generated from fixed seeds, so they describe this small setup and not a real network. The
+      numbers in the text are checked against the engine on this page.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 1 of 11</p>
+    <h3>A graph is a set of things and who is connected to whom</h3>
+    <p>
+      Think of people and friendships, papers and citations, or atoms and bonds. The things are
+      called <b>nodes</b> and the connections are called <b>edges</b>. Each node also carries some
+      numbers of its own, called its <b>features</b>. An image network relies on every pixel having
+      the same tidy grid of neighbours, and a text network relies on words coming in order. A graph
+      offers neither: one node may have two neighbours and another may have two hundred, and there
+      is no first or last neighbour. A graph neural network is built to live with exactly that.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 2 of 11</p>
+    <h3>Message passing: gather, aggregate, update</h3>
+    <p>
+      One layer does three things for every node at the same time. It <b>gathers</b> the current
+      vectors of the node's neighbours, and usually the node's own vector too. It
+      <b>aggregates</b> that pile into a single vector, for example by averaging. It then
+      <b>updates</b>: it multiplies the result by a weight matrix and applies a nonlinearity, and
+      that is the node's new vector. The weight matrix is the same for every node, so a network
+      trained on 60 nodes can run on 60,000. After one layer a node knows about its neighbours,
+      after two layers about the neighbours of its neighbours, and so on outwards.
+    </p>
+    <pre>new vector of v  =  tanh( W &middot; aggregate( vectors of v and its neighbours ) + b )</pre>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 3 of 11</p>
+    <h3>The aggregator must not care about order</h3>
+    <p>
+      A computer has to store the neighbours in some list, but the order of that list is an
+      accident of how the file was read. If the aggregator treats the first neighbour differently
+      from the second, the same graph gives different answers depending on that accident. Sum, mean
+      and max are safe, because they return the same thing whichever way you deal the pile. The
+      &ldquo;by list position&rdquo; aggregator in the first panel breaks the rule on purpose: it
+      weights the messages 1, 1/2, 1/3 and so on. Press the shuffle button there and only that one
+      changes its answer.
+    </p>
+    <div class="tblwrap"><table class="num" id="tOrder"></table></div>
+    <p class="note">
+      One small print item: computer addition rounds, so a sum taken in a different order can move
+      in the sixteenth digit. My checks allow 1e-12 for that and nothing more.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 4 of 11</p>
+    <h3>Sum, mean and max forget different things</h3>
+    <p>
+      Say a node hears from one red neighbour, and another node hears from two red neighbours. The
+      mean is &ldquo;red&rdquo; both times and so is the max, so those two nodes look identical.
+      The sum is one red against two reds, so it notices. I counted this over every possible pile
+      of one to four messages in three colours, which is <b data-claim="piles">34</b> piles: the sum tells all
+      <b data-claim="pileSum">34</b> apart, the mean <b data-claim="pileMean">22</b>, and the max only <b data-claim="pileMax">7</b>, because the max keeps
+      nothing but which colours were present. There is a catch that is easy to miss. The sum only wins when each colour has its
+      own slot. Encode the colours as the plain numbers 1, 2 and 3 and the sum tells apart just
+      <b data-claim="rawSum">12</b> piles, one fewer than the mean at <b data-claim="rawMean">13</b>, because 1 + 3 equals 2 + 2.
+    </p>
+    <div class="tblwrap"><table class="num" id="tPiles"></table></div>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 5 of 11</p>
+    <h3>Why a GCN scales its messages</h3>
+    <p>
+      A plain sum grows. A node with 50 neighbours gets a vector about 50 times larger than a node
+      with one, and stacking layers multiplies that growth. On my first graph, eight rounds of
+      plain sums turn a feature table of size <b data-claim="growStart">19.6</b> into one of size <b data-claim="growSum">31,113,918</b>. A
+      <b>graph convolutional network</b> (GCN) divides each message by the square root of both
+      ends' neighbour counts: weight = 1 / &radic;((deg v + 1)(deg u + 1)). The same eight rounds
+      then give <b data-claim="growGcn">3.1</b>, so nothing explodes. When I trained two-layer networks at 80% same-side
+      edges, the scaled version reached <b data-claim="aggGcn">91.2%</b>, the mean <b data-claim="aggMean">91.2%</b> and the plain sum
+      <b data-claim="aggSum">87.8%</b>: scaling helped here, while the exact kind of scaling made no visible difference.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 6 of 11</p>
+    <h3>Learning from eight labels</h3>
+    <p>
+      In the training panel only 4 nodes in each community show their label. The loss is computed
+      on those 8 nodes, but the network still uses the features of all 60, because an unlabelled
+      node passes messages like any other. Averaging over a neighbourhood that mostly agrees
+      cancels a lot of the noise in the features. With 80% of edges inside a community the GCN gets
+      <b data-claim="gcn8">91.2%</b> of the hidden nodes right, averaged over 30 graphs. The same <b data-claim="params">74</b>-number
+      network with the edges removed gets <b data-claim="blind">68.5%</b>. That is not just a badly trained opponent:
+      even a perfect rule that looks at one node's features at a time could only reach
+      <b data-claim="ceiling">78.8%</b> on this data.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 7 of 11</p>
+    <h3>When neighbours disagree, it depends how</h3>
+    <p>
+      The share of edges that join two nodes with the same label is called <b>homophily</b>, and a
+      graph where most edges join different labels is <b>heterophilous</b>. I expected the GCN to
+      get steadily worse as homophily falls, and for two communities that is wrong. It is worst
+      around 40%, at <b data-claim="gcn4">56.2%</b>, which is <b data-claim="hurt4">12.3</b> points below ignoring the edges. At 0%, where
+      every edge crosses, it climbs back to <b data-claim="gcn0">95.1%</b>: if all your neighbours are on the other side,
+      that is as informative as if they were all on yours. What hurts is a neighbourhood that
+      cancels out. With four communities the rescue disappears, because &ldquo;not mine&rdquo; no
+      longer says whose: at 0% the GCN scores <b data-claim="four0">38.6%</b> against <b data-claim="fourBlind">58.3%</b> without edges.
+    </p>
+    <div class="tblwrap"><table class="num" id="tKept"></table></div>
+    <p class="note">
+      &ldquo;Signal kept&rdquo; is (1 + d(h &minus; (1 &minus; h)/(C &minus; 1))) / (d + 1) for a
+      node with d = 6 neighbours, homophily h and C communities. It is the factor left on the class
+      signal after one round of averaging. It crosses zero at h = <b data-claim="zeroTwo">41.7%</b> for two communities
+      and h = <b data-claim="zeroFour">12.5%</b> for four, which is where the measured curves are lowest.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 8 of 11</p>
+    <h3>A way out: keep your own vector separate</h3>
+    <p>
+      A GCN mixes a node's own vector into the same average as its neighbours, with one shared
+      weight matrix. It cannot say &ldquo;trust me, distrust them&rdquo;. The green line in the
+      sweep gives the node's own vector a second matrix, in the style of GraphSAGE. At 40%
+      homophily it scores <b data-claim="own4">69.8%</b>, about level with ignoring the edges, because it can learn to
+      turn the neighbours down. The price shows on the easy graphs: at 80% homophily it gets
+      <b data-claim="own8">80.2%</b> against the GCN's <b data-claim="gcn8">91.2%</b>. It has <b data-claim="paramsOwn">138</b> numbers to learn from 8 labels
+      where the GCN has <b data-claim="params">74</b>, and it has to discover the averaging that a GCN has built in.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 9 of 11</p>
+    <h3>Depth averages everything away, at a rate you can compute</h3>
+    <p>
+      Average with your neighbours, then again, then again, and all nodes drift towards the same
+      vector. This is called <b>over-smoothing</b>. For a GCN without weights the speed is set by
+      one number, the second largest eigenvalue of the scaled edge matrix, which here means the
+      slowest rate at which any difference between nodes can fade. On my first graph that number
+      is <b data-claim="l2">0.8628</b>. The first layer removes far more than that, leaving a factor of <b data-claim="ratio1">0.437</b>,
+      because fast-fading noise goes first. By layer 40 every further layer leaves a factor of
+      <b data-claim="ratio40">0.8628</b>, which matches the eigenvalue. After <b data-claim="layers1pc">24</b> layers less than 1% of the original
+      difference is left.
+    </p>
+    <p>
+      Trained networks show the damage later than I expected. Accuracy holds up to four layers
+      (<b data-claim="d4">96.1%</b>), then falls to <b data-claim="d12">58.6%</b> at twelve and <b data-claim="d16">49.8%</b> at sixteen, which is a coin flip. Some
+      of that is ordinary difficulty in training deep networks: with a quarter of the step size and
+      five times as many steps, twelve layers recover to <b data-claim="g12">81.9%</b>. Sixteen layers do not
+      (<b data-claim="g16">52.1%</b>), while the same sixteen-layer network without edges reaches <b data-claim="g16blind">68.5%</b>.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 10 of 11</p>
+    <h3>Smoothed away is not the same as gone</h3>
+    <p>
+      I smoothed the features 32 times and trained a single layer on the result. It scored
+      <b data-claim="w32raw">56.2%</b>, close to guessing. Then I removed the part that all nodes share, stretched what
+      was left back to normal size, and trained the same layer again: <b data-claim="w32res">94.6%</b>. So the community
+      information was still there, only too small for the training to notice. There is a reason it
+      survives longest. The slowest-fading difference is the one between groups that are weakly
+      connected to each other, and that is the community split itself: on my first graph the sign of that one
+      eigenvector matches the true side for <b data-claim="u2">56</b> of 60 nodes without seeing a label or a feature.
+      It has a limit. On <b data-claim="disc">two</b> of the 20 graphs a node or group is cut off from the rest, and there the
+      slowest difference is &ldquo;connected or not&rdquo; instead.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 11 of 11</p>
+    <h3>What message passing cannot see</h3>
+    <p>
+      Start all nodes of a hexagon with the same vector. Every node hears two identical messages,
+      so after each layer all nodes are still identical. The same is true for two separate
+      triangles, so the two graphs give the same output bit for bit, whatever the weights are. The
+      general rule is that message passing separates two graphs only if <b>colour refinement</b>
+      does, an old test also called 1-WL: recolour each node by its own colour and the pile of
+      colours around it, repeat, and compare the counts. Of the <b data-claim="g6">156</b> different graphs on six
+      nodes it finds <b data-claim="wl6">152</b> classes, leaving <b data-claim="pairs6">four</b> pairs it cannot split. A random network
+      with a sum aggregator separated exactly the same <b data-claim="wl6">152</b>. With mean or max it managed only
+      <b data-claim="meanClasses">six</b>, one for each possible number of nodes that have no neighbours at all.
+    </p>
+    <p>
+      You can break the tie by giving nodes an identity, and it costs you something. Number the
+      nodes and the hexagon and the triangles do come out different, but so does a hexagon and
+      <i>the same hexagon with its nodes renamed</i>: over all 720 ways to name them, one hexagon
+      gives <b data-claim="idHex">60</b> different answers and the two triangles give <b data-claim="idTri">10</b>. Random marks are fairer,
+      because no name is special and the average over many draws is right again. With marks of +1 or
+      &minus;1, one particular score averages exactly 0 for the hexagon and 12 for the triangles.
+      Suppose I say &ldquo;triangles&rdquo; whenever the average score is above 6. After a single draw
+      that rule is close to useless: it is wrong <b data-claim="err1hex">40.6%</b> of the time on the hexagon and <b data-claim="err1tri">56.3%</b>
+      on the triangles. It takes about 40 draws to bring both errors down to about 1%.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>What this page does not cover</h2>
+    <p>
+      Attention over neighbours (GAT), features on edges, directed graphs, and sampling neighbours
+      so that training fits a very large graph. It also leaves out over-squashing, where a narrow
+      bridge has to carry too many messages, and the stronger networks that pass messages between
+      pairs or subgraphs to get past the hexagon problem. My graphs are small, balanced and
+      generated by a simple rule, so please do not read the percentages as benchmark results.
+    </p>
+  </div>
+</section>
+
+<section id="build" class="stack hidden">
+  <div class="card">
+    <h2>Build it, one function at a time</h2>
+    <p>
+      Nine steps in plain JavaScript, no libraries. Each box prints the source of the function that
+      this page is running, so what you read is what produced the numbers.
+    </p>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 1 of 9</p>
+    <h3>Store the graph as neighbour lists</h3>
+    <p>
+      For each node I keep the list of nodes it is connected to. That is all message passing ever
+      asks for: who do I hear from? The function refuses edges that point outside the graph, edges
+      from a node to itself, and edges listed twice, because each of those would quietly change
+      the averages later.
+    </p>
+    <pre id="code1"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 2 of 9</p>
+    <h3>Aggregate a pile of vectors</h3>
+    <p>
+      One function, several ways to squash a pile. An empty pile returns zeros, so a node without
+      neighbours still gets a vector of the right width. The <code>listed</code> branch is the
+      deliberately broken one from the first panel.
+    </p>
+    <pre id="code2"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 3 of 9</p>
+    <h3>Turn the edges into a list of messages</h3>
+    <p>
+      For training I flatten the graph into three arrays: who listens, who speaks, and with what
+      weight. Passing messages is then one loop over that list. Asking for <code>none</code> gives
+      each node only a message from itself, so the same code runs the network that ignores the
+      edges.
+    </p>
+    <pre id="code3"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 4 of 9</p>
+    <h3>The forward pass</h3>
+    <p>
+      Per layer: propagate, multiply by the weights, add the bias, apply tanh. The last layer skips
+      the tanh and its outputs are read as class scores. If the network keeps the node's own vector
+      separate, one more matrix product is added on the line that says so.
+    </p>
+    <pre id="code4"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 5 of 9</p>
+    <h3>The backward pass, by hand</h3>
+    <p>
+      Almost all of this is an ordinary two-layer network. The one new part is
+      <code>propagateBack</code>: if node v listened to node u, then v's gradient has to flow back
+      to u, so the message list is read with speaker and listener swapped. That is how a node
+      without a label still shapes the weights.
+    </p>
+    <pre id="code5"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 6 of 9</p>
+    <h3>Check the gradient before trusting it</h3>
+    <p>
+      Nudge one weight up, then down, and see how much the loss moves. It is slow, and it knows
+      nothing about my derivation, which is the point. The self-check does this for all <b data-claim="params">74</b>
+      numbers of the GCN and for the networks with other aggregators.
+    </p>
+    <pre id="code6"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 7 of 9</p>
+    <h3>Make data, then train both networks the same way</h3>
+    <p>
+      The generator places an exact number of edges inside the communities. Edges and features use
+      two separate random streams, so when I change the homophily every feature stays put, and the
+      network without edges scores the same at every setting. Training is plain gradient descent
+      with momentum. The starting weights are identical for both networks.
+    </p>
+    <pre id="code7"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 8 of 9</p>
+    <h3>Measure the smoothing and predict it</h3>
+    <p>
+      In a GCN the nodes do not converge to equal vectors but to vectors proportional to
+      &radic;(degree + 1), so that is the direction I remove before measuring what is left. The
+      second function finds the eigenvalue by applying the matrix over and over, which is the same
+      thing the layers do. My separate test script therefore gets it from two other methods.
+    </p>
+    <pre id="code8"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 9 of 9</p>
+    <h3>Colour refinement, and marks that break ties</h3>
+    <p>
+      <code>refine</code> is the whole 1-WL test. The key is the old colour plus the <i>sorted</i>
+      list of neighbour colours, and sorting is what makes it ignore order.
+      <code>signWalks</code> goes through all 64 ways to mark six nodes with +1 or &minus;1 and
+      scores each one. The score counts walks that return home in three steps, and only a triangle
+      has those.
+    </p>
+    <pre id="code9"></pre>
+  </div>
+</section>
+
+<footer>
+  <p style="margin:0">
+    DLFromZero &middot; Day 84 &middot; Graph Neural Networks. Synthetic data, fixed seeds, every
+    number recomputed by the code on this page.
+  </p>
+</footer>
+</div>
+
+<script>
+// ===== ENGINE:BEGIN =====
+// ======================================================================
+// GRAPH NEURAL NETWORKS from zero. Pure logic: no page access, no clock,
+// and every random number comes from a seed.
+//
+// One layer, for every node v at the same time:
+//
+//   gather      collect the vectors of v's neighbours (and v itself)
+//   aggregate   squash that unordered pile into ONE vector
+//   update      multiply by a weight matrix shared by all nodes
+//
+// Written as matrices that is   H' = tanh( P H W + b ).
+// P holds the graph, W holds what was learned. Swap P for the identity and
+// the same network ignores the edges, which is the control used below.
+// ======================================================================
+const ENGINE = (() => {
+
+  // ------------------------------------------------------------ randomness
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(rnd) {
+    const u = Math.max(rnd(), 1e-12), v = rnd();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function shuffled(n, rnd) {
+    const p = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = p[i]; p[i] = p[j]; p[j] = t; }
+    return p;
+  }
+  function permutations(n) {
+    const out = [];
+    (function grow(p, rest) {
+      if (!rest.length) out.push(p);
+      rest.forEach((x, i) => grow(p.concat(x), rest.filter((_, j) => j !== i)));
+    })([], Array.from({ length: n }, (_, i) => i));
+    return out;
+  }
+  const mat = (r, c, f) => Array.from({ length: r }, (_, i) => Array.from({ length: c }, (_, j) => (f ? f(i, j) : 0)));
+
+  // ---------------------------------------------------------------- graphs
+  // Undirected, no self-loops, no repeated edges. nbr[v] lists v's neighbours.
+  function makeGraph(n, edges) {
+    const nbr = Array.from({ length: n }, () => []), seen = new Set(), list = [];
+    for (const [a, b] of edges) {
+      if (!(a >= 0 && a < n && b >= 0 && b < n)) throw new Error("edge " + a + "-" + b + " points outside the graph");
+      if (a === b) throw new Error("self-loop on node " + a);
+      const lo = Math.min(a, b), hi = Math.max(a, b), key = lo * n + hi;
+      if (seen.has(key)) throw new Error("edge " + lo + "-" + hi + " listed twice");
+      seen.add(key); list.push([lo, hi]); nbr[lo].push(hi); nbr[hi].push(lo);
+    }
+    for (const l of nbr) l.sort((x, y) => x - y);
+    return { n, edges: list, nbr };
+  }
+
+  // The same graph with its nodes renamed: node i becomes node perm[i].
+  function relabel(G, perm) {
+    return makeGraph(G.n, G.edges.map(([a, b]) => [perm[a], perm[b]]));
+  }
+  function permuteRows(X, perm) {
+    const Y = new Array(X.length);
+    for (let i = 0; i < X.length; i++) Y[perm[i]] = X[i].slice();
+    return Y;
+  }
+  function isConnected(G) {
+    if (G.n === 0) return true;
+    const seen = new Array(G.n).fill(false), stack = [0]; seen[0] = true; let k = 1;
+    while (stack.length) for (const u of G.nbr[stack.pop()]) if (!seen[u]) { seen[u] = true; k++; stack.push(u); }
+    return k === G.n;
+  }
+
+  // ----------------------------------------------------------- aggregation
+  // A pile of vectors in, one vector out. "listed" is broken on purpose: it
+  // weights each message by its position in the list, and a graph has no list.
+  function aggregate(kind, msgs, width) {
+    const out = new Array(width).fill(0);
+    if (msgs.length === 0) return out;
+    if (kind === "max") {
+      for (let i = 0; i < width; i++) { out[i] = msgs[0][i]; for (const m of msgs) if (m[i] > out[i]) out[i] = m[i]; }
+      return out;
+    }
+    msgs.forEach((m, pos) => {
+      const w = kind === "mean" ? 1 / msgs.length : kind === "listed" ? 1 / (pos + 1) : 1;
+      for (let i = 0; i < width; i++) out[i] += w * m[i];
+    });
+    return out;
+  }
+
+  // One round of message passing with no weights at all, so every number can
+  // be checked by hand. The gather step includes the node itself. For "gcn"
+  // each message is scaled by 1/sqrt((deg v + 1)(deg u + 1)) and then summed.
+  function gatherNode(G, H, kind, v, order) {
+    const from = [v].concat(order ? order[v] : G.nbr[v]);
+    const msgs = from.map((u) => {
+      const w = kind === "gcn" ? 1 / Math.sqrt((G.nbr[v].length + 1) * (G.nbr[u].length + 1)) : 1;
+      return { from: u, w, vec: H[u], sent: H[u].map((x) => w * x) };
+    });
+    const out = aggregate(kind === "gcn" ? "sum" : kind, msgs.map((m) => m.sent), H[v].length);
+    return { msgs, out };
+  }
+  function passMessages(G, X, kind, layers, order) {
+    const H = [X.map((r) => r.slice())], log = [];
+    for (let l = 0; l < layers; l++) {
+      const step = []; for (let v = 0; v < G.n; v++) step.push(gatherNode(G, H[l], kind, v, order));
+      log.push(step); H.push(step.map((s) => s.out));
+    }
+    return { H, log };
+  }
+
+  // ---------------------------------------------------------- small matrices
+  // Row-major, flat. grid(r, c) is all zeros; row v starts at v * c.
+  const grid = (r, c, f) => { const a = new Float64Array(r * c); if (f) for (let i = 0; i < a.length; i++) a[i] = f(); return { r, c, a }; };
+  const fromRows = (X) => { const M = grid(X.length, X[0].length); X.forEach((row, v) => M.a.set(row, v * M.c)); return M; };
+  const toRows = (M) => Array.from({ length: M.r }, (_, v) => Array.from(M.a.subarray(v * M.c, (v + 1) * M.c)));
+  function addTimes(out, A, B) {                 // out += A B
+    const n = A.r, m = A.c, c = B.c, a = A.a, b = B.a, o = out.a;
+    for (let v = 0; v < n; v++) for (let i = 0; i < m; i++) {
+      const x = a[v * m + i], bi = i * c, ov = v * c;
+      for (let j = 0; j < c; j++) o[ov + j] += x * b[bi + j];
+    }
+    return out;
+  }
+  function transposeTimes(A, D) {                // A^T D
+    const out = grid(A.c, D.c), n = A.r, m = A.c, c = D.c, a = A.a, d = D.a, o = out.a;
+    for (let v = 0; v < n; v++) for (let i = 0; i < m; i++) {
+      const x = a[v * m + i], oi = i * c, dv = v * c;
+      for (let j = 0; j < c; j++) o[oi + j] += x * d[dv + j];
+    }
+    return out;
+  }
+  function timesTranspose(D, W) {                // D W^T
+    const out = grid(D.r, W.r), c = D.c, d = D.a, w = W.a;
+    for (let v = 0; v < D.r; v++) for (let i = 0; i < W.r; i++) {
+      let s = 0; for (let j = 0; j < c; j++) s += d[v * c + j] * w[i * c + j];
+      out.a[v * W.r + i] = s;
+    }
+    return out;
+  }
+
+  // -------------------------------------------------- the propagation matrix
+  // One entry per message: node `to` hears node `from` with weight w. "none"
+  // is the identity, which gives the same network blind to the edges.
+  function propagation(G, kind) {
+    const deg = G.nbr.map((l) => l.length), to = [], from = [], w = [];
+    const say = (v, u, x) => { to.push(v); from.push(u); w.push(x); };
+    for (let v = 0; v < G.n; v++) {
+      if (kind === "none") { say(v, v, 1); continue; }
+      if (kind === "neighbours") { for (const u of G.nbr[v]) say(v, u, 1 / deg[v]); continue; }
+      for (const u of [v].concat(G.nbr[v])) {
+        if (kind === "gcn") say(v, u, 1 / Math.sqrt((deg[v] + 1) * (deg[u] + 1)));
+        else if (kind === "mean") say(v, u, 1 / (deg[v] + 1));
+        else if (kind === "sum") say(v, u, 1);
+        else throw new Error("unknown propagation " + kind);
+      }
+    }
+    return { n: G.n, to: Int32Array.from(to), from: Int32Array.from(from), w: Float64Array.from(w) };
+  }
+  function propagate(P, H) {                     // P H
+    const out = grid(P.n, H.c), c = H.c, h = H.a, o = out.a;
+    for (let e = 0; e < P.w.length; e++) {
+      const w = P.w[e], ov = P.to[e] * c, hu = P.from[e] * c;
+      for (let j = 0; j < c; j++) o[ov + j] += w * h[hu + j];
+    }
+    return out;
+  }
+  // P^T D, for the backward pass: every node hands its gradient back to the
+  // nodes it listened to. It is the same loop with `to` and `from` swapped.
+  function propagateBack(P, D) {
+    return propagate({ n: P.n, to: P.from, from: P.to, w: P.w }, D);
+  }
+
+  // ------------------------------------------------- the synthetic dataset
+  // Equal-sized communities. Exactly round(h * E) of the E edges join two
+  // nodes of the same community, so the edge homophily is h by construction.
+  // Features are unit-variance noise around a class mean of length `signal`.
+  // Edges and features use separate random streams, so changing h rewires the
+  // graph and leaves every feature exactly where it was.
+  function communityGraph(opts) {
+    const o = Object.assign({ n: 60, classes: 2, degree: 6, h: 0.85, dim: 6, signal: 0.8, perClass: 4, seed: 1 }, opts || {});
+    const n = o.n, C = o.classes, size = n / C, wire = rng(2 * o.seed), draw = rng(2 * o.seed + 1);
+    if (size !== Math.floor(size)) throw new Error("n must divide evenly into the classes");
+    const y = Array.from({ length: n }, (_, i) => Math.floor(i / size));
+    const E = Math.round(n * o.degree / 2), same = Math.round(o.h * E);
+    const used = new Set(), edges = [];
+    while (edges.length < E) {
+      const a = Math.floor(wire() * n), b = Math.floor(wire() * n);
+      if (a === b || (y[a] === y[b]) !== (edges.length < same)) continue;
+      const key = Math.min(a, b) * n + Math.max(a, b);
+      if (used.has(key)) continue;
+      used.add(key); edges.push([a, b]);
+    }
+    const lean = o.signal * Math.sqrt(C / (C - 1));
+    const meanOf = (c, j) => (j < C ? lean * ((j === c ? 1 : 0) - 1 / C) : 0);
+    const X = y.map((c) => Array.from({ length: o.dim }, (_, j) => meanOf(c, j) + gauss(draw)));
+    let labelled = [];
+    for (let c = 0; c < C; c++) labelled = labelled.concat(shuffled(size, draw).slice(0, o.perClass).map((i) => i + c * size));
+    labelled.sort((a, b) => a - b);
+    return { G: makeGraph(n, edges), X, y, labelled, opts: o };
+  }
+  function homophily(G, y) {
+    let s = 0; for (const [a, b] of G.edges) if (y[a] === y[b]) s++;
+    return s / G.edges.length;
+  }
+  // How much of the class signal one round of averaging keeps, for a node of
+  // the average degree: itself, plus d neighbours of which a share h agree.
+  function signalKept(h, d, C) {
+    return (1 + d * (h - (1 - h) / (C - 1))) / (d + 1);
+  }
+
+  // ------------------------------------------------------------ the network
+  // sizes = [inputs, hidden, ..., classes]. With own = true each layer also
+  // gets a second matrix S that multiplies the node's OWN vector.
+  function initNet(sizes, seed, own) {
+    const rnd = rng(seed), net = { sizes: sizes.slice(), W: [], S: own ? [] : null, b: [] };
+    for (let l = 0; l + 1 < sizes.length; l++) {
+      const r = sizes[l], c = sizes[l + 1], sc = Math.sqrt(2 / (r + c));
+      net.W.push(grid(r, c, () => gauss(rnd) * sc));
+      if (own) net.S.push(grid(r, c, () => gauss(rnd) * sc));
+      net.b.push(new Float64Array(c));
+    }
+    return net;
+  }
+  const weightsOf = (net) => net.W.concat(net.S || []);
+  function paramCount(net) {
+    return weightsOf(net).reduce((s, M) => s + M.a.length, 0) + net.b.reduce((s, b) => s + b.length, 0);
+  }
+
+  function forward(net, P, X) {
+    const L = net.W.length, H = [X], M = [];
+    for (let l = 0; l < L; l++) {
+      M.push(propagate(P, H[l]));                // gather and aggregate
+      const Z = grid(P.n, net.sizes[l + 1]);
+      const b = net.b[l], c = Z.c;
+      for (let v = 0; v < Z.r; v++) for (let j = 0; j < c; j++) Z.a[v * c + j] = b[j];
+      addTimes(Z, M[l], net.W[l]);               // update
+      if (net.S) addTimes(Z, H[l], net.S[l]);    // the node's own vector
+      if (l < L - 1) for (let i = 0; i < Z.a.length; i++) Z.a[i] = Math.tanh(Z.a[i]);
+      H.push(Z);
+    }
+    return { H, M, out: H[L] };
+  }
+
+  function softmaxRow(out, v) {
+    const c = out.c, e = new Array(c); let m = -Infinity, s = 0;
+    for (let j = 0; j < c; j++) m = Math.max(m, out.a[v * c + j]);
+    for (let j = 0; j < c; j++) { e[j] = Math.exp(out.a[v * c + j] - m); s += e[j]; }
+    return e.map((t) => t / s);
+  }
+  const decayTerm = (net, decay) => { let q = 0; for (const M of weightsOf(net)) for (const x of M.a) q += x * x; return 0.5 * decay * q; };
+
+  // Cross-entropy on the LABELLED nodes only, plus weight decay.
+  function lossOf(net, P, X, y, labelled, decay) {
+    const { out } = forward(net, P, X); let s = 0;
+    for (const v of labelled) s -= Math.log(Math.max(softmaxRow(out, v)[y[v]], 1e-300));
+    return s / labelled.length + decayTerm(net, decay);
+  }
+
+  // ------------------------------------------------------ backward, by hand
+  //   dZ (last)  = (p - onehot) / #labelled on labelled rows, 0 elsewhere
+  //   dW_l = (P H_l)^T dZ_l        dS_l = H_l^T dZ_l        db_l = column sums
+  //   dH_l = P^T dZ_l W_l^T + dZ_l S_l^T
+  //   dZ_(l-1) = dH_l * (1 - H_l^2)                          tanh derivative
+  // An unlabelled node starts with zero gradient and still matters: the P^T
+  // term sends it gradient from every labelled node that listened to it.
+  function backward(net, P, X, y, labelled, decay) {
+    const L = net.W.length, f = forward(net, P, X), gW = [], gS = [], gb = [];
+    let loss = decayTerm(net, decay), dZ = grid(P.n, net.sizes[L]);
+    for (const v of labelled) {
+      const p = softmaxRow(f.out, v);
+      loss -= Math.log(Math.max(p[y[v]], 1e-300)) / labelled.length;
+      for (let j = 0; j < p.length; j++) dZ.a[v * dZ.c + j] = (p[j] - (j === y[v] ? 1 : 0)) / labelled.length;
+    }
+    const decayed = (g, W) => { for (let i = 0; i < g.a.length; i++) g.a[i] += decay * W.a[i]; return g; };
+    for (let l = L - 1; l >= 0; l--) {
+      gW[l] = decayed(transposeTimes(f.M[l], dZ), net.W[l]);
+      if (net.S) gS[l] = decayed(transposeTimes(f.H[l], dZ), net.S[l]);
+      gb[l] = new Float64Array(dZ.c);
+      for (let i = 0; i < dZ.a.length; i++) gb[l][i % dZ.c] += dZ.a[i];
+      if (l === 0) break;
+      const dH = propagateBack(P, timesTranspose(dZ, net.W[l]));
+      if (net.S) { const own = timesTranspose(dZ, net.S[l]); for (let i = 0; i < own.a.length; i++) dH.a[i] += own.a[i]; }
+      const h = f.H[l].a;
+      for (let i = 0; i < h.length; i++) dH.a[i] *= 1 - h[i] * h[i];
+      dZ = dH;
+    }
+    return { loss, gW, gS: net.S ? gS : null, gb, out: f.out };
+  }
+
+  function predict(out) {
+    const ans = [];
+    for (let v = 0; v < out.r; v++) { let k = 0; for (let j = 1; j < out.c; j++) if (out.a[v * out.c + j] > out.a[v * out.c + k]) k = j; ans.push(k); }
+    return ans;
+  }
+  // Accuracy on the nodes whose label the network was NOT shown.
+  function accuracy(out, y, labelled) {
+    const shown = new Set(labelled); let hit = 0, n = 0;
+    predict(out).forEach((k, v) => { if (!shown.has(v)) { n++; if (k === y[v]) hit++; } });
+    return hit / n;
+  }
+
+  const TRAIN = { layers: 2, hidden: 8, steps: 120, lr: 0.2, momentum: 0.9, decay: 0.005, seed: 84, trace: false };
+  // Full-batch gradient descent with momentum. The network, its starting
+  // weights and the step count are the same whatever `kind` is; only P changes.
+  function train(data, kind, opts) {
+    const o = Object.assign({}, TRAIN, opts || {}), own = kind === "separate";
+    const P = propagation(data.G, own ? "neighbours" : kind), X = fromRows(data.X);
+    const sizes = [X.c].concat(new Array(o.layers - 1).fill(o.hidden), [Math.max.apply(null, data.y) + 1]);
+    const net = initNet(sizes, o.seed, own), curve = [], accCurve = [];
+    const params = weightsOf(net).map((M) => M.a).concat(net.b);
+    const vel = params.map((p) => new Float64Array(p.length));
+    for (let s = 0; s < o.steps; s++) {
+      const g = backward(net, P, X, data.y, data.labelled, o.decay);
+      const grads = g.gW.concat(g.gS || []).map((M) => M.a).concat(g.gb);
+      curve.push(g.loss);
+      if (o.trace) accCurve.push(accuracy(g.out, data.y, data.labelled));
+      params.forEach((p, k) => { const u = vel[k], gr = grads[k]; for (let i = 0; i < p.length; i++) { u[i] = o.momentum * u[i] - o.lr * gr[i]; p[i] += u[i]; } });
+    }
+    const f = forward(net, P, X);
+    curve.push(lossOf(net, P, X, data.y, data.labelled, o.decay));
+    const acc = accuracy(f.out, data.y, data.labelled);
+    accCurve.push(acc);
+    return { net, P, X, f, curve, accCurve, acc };
+  }
+
+  // One number of the gradient the slow way: nudge it both ways and re-run
+  // the forward pass. It knows nothing about the derivation above.
+  function numericGrad(net, P, X, y, labelled, decay, group, l, i, h) {
+    const cell = group === "b" ? net.b[l] : net[group][l].a, keep = cell[i];
+    cell[i] = keep + h; const up = lossOf(net, P, X, y, labelled, decay);
+    cell[i] = keep - h; const down = lossOf(net, P, X, y, labelled, decay);
+    cell[i] = keep;
+    return (up - down) / (2 * h);
+  }
+
+  // -------------------------------------------------------- the experiments
+  // Graph number s uses seed s for its edges and features and 1000 + s for the
+  // starting weights, so every column of a table saw the same 30 graphs.
+  const STUDY = {
+    two:  { graphs: 30, data: { classes: 2, n: 60, signal: 0.8 } },
+    four: { graphs: 30, data: { classes: 4, n: 80, signal: 1.4 } },
+    depth: { graphs: 20, data: { classes: 2, n: 60, signal: 0.8 } }
+  };
+  function runStudy(name, kind, dataOpts, trainOpts, change) {
+    const st = STUDY[name], acc = [];
+    for (let s = 1; s <= st.graphs; s++) {
+      let d = communityGraph(Object.assign({}, st.data, dataOpts, { seed: s }));
+      if (change) d = Object.assign({}, d, { X: change(d) });
+      acc.push(train(d, kind, Object.assign({ seed: 1000 + s }, trainOpts)).acc);
+    }
+    return acc;
+  }
+  // Mean and standard error, in percentage points.
+  function summary(acc) {
+    const n = acc.length, m = acc.reduce((s, x) => s + x, 0) / n;
+    return { mean: 100 * m, se: 100 * Math.sqrt(acc.reduce((s, x) => s + (x - m) * (x - m), 0) / (n - 1) / n) };
+  }
+
+  // -------------------------------------------------------- over-smoothing
+  // The gcn matrix is symmetric, its largest eigenvalue is 1, and the vector
+  // that belongs to it is sqrt(degree + 1). Whatever is left after removing
+  // that direction is everything the nodes still have to tell them apart.
+  function degreeAxis(G) {
+    const u = G.nbr.map((l) => Math.sqrt(l.length + 1)), s = Math.sqrt(u.reduce((t, x) => t + x * x, 0));
+    return u.map((x) => x / s);
+  }
+  function withoutAxis(H, u) {
+    const out = grid(H.r, H.c);
+    for (let j = 0; j < H.c; j++) {
+      let s = 0; for (let v = 0; v < H.r; v++) s += u[v] * H.a[v * H.c + j];
+      for (let v = 0; v < H.r; v++) out.a[v * H.c + j] = H.a[v * H.c + j] - s * u[v];
+    }
+    return out;
+  }
+  const size2 = (H) => Math.sqrt(H.a.reduce((t, x) => t + x * x, 0));
+  // Share of a layer's length that is NOT the degree direction: 0 = collapsed.
+  function spread(H, u) { return size2(withoutAxis(H, u)) / size2(H); }
+
+  // Repeated propagation with no weights: the distance left after each layer.
+  function smoothing(G, X, layers) {
+    const P = propagation(G, "gcn"), u = degreeAxis(G), left = [];
+    let H = fromRows(X);
+    for (let k = 0; k <= layers; k++) { left.push(size2(withoutAxis(H, u))); H = propagate(P, H); }
+    return left;
+  }
+  // The features after `layers` rounds. With rescale the common direction is
+  // removed and what remains is stretched back to unit size.
+  function smoothedFeatures(G, X, layers, rescale) {
+    const P = propagation(G, "gcn"); let H = fromRows(X);
+    for (let k = 0; k < layers; k++) H = propagate(P, H);
+    if (!rescale) return toRows(H);
+    H = withoutAxis(H, degreeAxis(G));
+    const s = size2(H) / Math.sqrt(H.a.length);
+    return toRows(H).map((r) => r.map((x) => x / s));
+  }
+  // Largest remaining |eigenvalue| once the top one is projected out, by power
+  // iteration. `value` keeps its sign; `vector` is the matching direction.
+  function secondEigen(G, rounds) {
+    const P = propagation(G, "gcn"), u = degreeAxis(G), rnd = rng(2718);
+    let x = withoutAxis(grid(G.n, 1, () => gauss(rnd)), u), value = 0;
+    for (let k = 0; k < (rounds || 3000); k++) {
+      const s = size2(x); for (let i = 0; i < x.a.length; i++) x.a[i] /= s;
+      const y = withoutAxis(propagate(P, x), u);
+      value = 0; for (let i = 0; i < x.a.length; i++) value += x.a[i] * y.a[i];
+      if (size2(y) === 0) return { value: 0, vector: Array.from(x.a) };
+      x = y;
+    }
+    const s = size2(x);
+    return { value, vector: Array.from(x.a, (t) => t / s) };
+  }
+
+  // ------------------------------------------- what a graph network can tell
+  // Colour refinement (1-WL). Every node starts with the same colour, and a
+  // new colour is (old colour, sorted list of neighbour colours). Graphs share
+  // one dictionary, so equal colours mean equal histories in every graph.
+  function refine(graphs, rounds, start) {
+    let colour = graphs.map((G, g) => (start ? start[g].slice() : new Array(G.n).fill(0)));
+    for (let k = 0; k < rounds; k++) {
+      const book = new Map();
+      colour = graphs.map((G, g) => G.nbr.map((l, v) => {
+        const key = colour[g][v] + "|" + l.map((u) => colour[g][u]).sort((a, b) => a - b).join(",");
+        if (!book.has(key)) book.set(key, book.size);
+        return book.get(key);
+      }));
+    }
+    return colour;
+  }
+  const histogram = (colours) => colours.slice().sort((a, b) => a - b).join(",");
+
+  // An untrained network with random weights, read out by adding up its node
+  // vectors. The neighbours and the node itself get separate matrices.
+  //   h_v' = tanh( agg(neighbours) W + h_v S + b )
+  function readout(G, X, kind, rounds, width, seed) {
+    const rnd = rng(seed); let H = X.map((r) => r.slice());
+    for (let k = 0; k < rounds; k++) {
+      const c = H[0].length, W = mat(c, width, () => gauss(rnd)), S = mat(c, width, () => gauss(rnd)), b = Array.from({ length: width }, () => gauss(rnd));
+      H = H.map((h, v) => {
+        const m = aggregate(kind, G.nbr[v].map((u) => H[u]), c);
+        return b.map((z, j) => { for (let i = 0; i < c; i++) z += m[i] * W[i][j] + h[i] * S[i][j]; return Math.tanh(z / 2); });
+      });
+    }
+    return { nodes: H, graph: aggregate("sum", H, width) };
+  }
+  const gap = (a, b) => a.reduce((m, x, i) => Math.max(m, Math.abs(x - b[i])), 0);
+
+  // Every graph on n nodes, one from each family of relabelings. An edge set
+  // is a bit mask; the first mask seen claims all of its permuted copies.
+  function allGraphs(n) {
+    const pairs = []; for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) pairs.push([a, b]);
+    const at = mat(n, n); pairs.forEach(([a, b], k) => { at[a][b] = k; at[b][a] = k; });
+    const moves = permutations(n).map((p) => pairs.map(([a, b]) => at[p[a]][p[b]]));
+    const taken = new Uint8Array(1 << pairs.length), out = [];
+    for (let m = 0; m < taken.length; m++) {
+      if (taken[m]) continue;
+      out.push(makeGraph(n, pairs.filter((_, k) => m & (1 << k))));
+      for (const mv of moves) { let q = 0; for (let k = 0; k < mv.length; k++) if (m & (1 << k)) q |= 1 << mv[k]; taken[q] = 1; }
+    }
+    return out;
+  }
+
+  // All piles of 1..max one-hot messages in `colours` colours, and how many of
+  // them each aggregator can tell apart.
+  function pileCensus(colours, max, encode) {
+    const piles = [];
+    (function grow(p, from) { if (p.length) piles.push(p); if (p.length < max) for (let c = from; c < colours; c++) grow(p.concat(c), c); })([], 0);
+    const vec = encode || ((c) => Array.from({ length: colours }, (_, j) => (j === c ? 1 : 0)));
+    const count = (kind) => new Set(piles.map((p) => aggregate(kind, p.map(vec), vec(0).length).map((x) => x.toFixed(9)).join(","))).size;
+    return { piles: piles.length, sum: count("sum"), mean: count("mean"), max: count("max") };
+  }
+
+  // Three rounds of plain neighbour sums started from a +1/-1 mark r on each
+  // node, compared with the mark itself: r . A^3 r. Averaged over ALL sign
+  // patterns it equals the number of closed 3-step walks, 6 per triangle.
+  function signWalks(G) {
+    const out = [];
+    for (let m = 0; m < (1 << G.n); m++) {
+      const r = Array.from({ length: G.n }, (_, v) => (m & (1 << v) ? 1 : -1)); let x = r;
+      for (let k = 0; k < 3; k++) x = G.nbr.map((l) => l.reduce((s, u) => s + x[u], 0));
+      out.push(r.reduce((s, z, v) => s + z * x[v], 0));
+    }
+    return out;
+  }
+  // Mark every node at random `draws` times, average r . A^3 r, and call the
+  // graph "two triangles" when the average is above 6. Exact error of that
+  // rule for a hexagon and for two triangles, by convolving the 64 outcomes.
+  function markTest(draws) {
+    const once = (G) => { const m = new Map(); for (const x of signWalks(G)) m.set(x, (m.get(x) || 0) + 1 / 64); return m; };
+    const total = (one) => {
+      let d = new Map([[0, 1]]);
+      for (let k = 0; k < draws; k++) { const e = new Map(); for (const [a, p] of d) for (const [b, q] of one) e.set(a + b, (e.get(a + b) || 0) + p * q); d = e; }
+      return d;
+    };
+    const above = (d) => { let s = 0; for (const [x, p] of d) s += x > 6 * draws ? p : x === 6 * draws ? p / 2 : 0; return s; };
+    return { hexagon: above(total(once(HEXAGON))), triangles: 1 - above(total(once(TRIANGLES))) };
+  }
+  // Rename the nodes in every possible way while the features stay attached to
+  // the positions, and count how many different readouts one graph produces.
+  function readoutsUnderRelabeling(G, X, kind) {
+    const seen = new Set();
+    for (const p of permutations(G.n)) seen.add(readout(relabel(G, p), X, kind, 3, 4, 7).graph.map((x) => x.toFixed(8)).join(","));
+    return seen;
+  }
+  const HEXAGON = makeGraph(6, [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0]]);
+  const TRIANGLES = makeGraph(6, [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]]);
+
+  return { rng, gauss, shuffled, permutations, mat, makeGraph, relabel, permuteRows, isConnected,
+           aggregate, gatherNode, passMessages, grid, fromRows, toRows, addTimes, transposeTimes, timesTranspose,
+           propagation, propagate, propagateBack, communityGraph, homophily, signalKept,
+           initNet, weightsOf, paramCount, forward, softmaxRow, lossOf, backward, numericGrad, predict, accuracy, TRAIN, train,
+           STUDY, runStudy, summary, smoothedFeatures,
+           degreeAxis, withoutAxis, size2, spread, smoothing, secondEigen,
+           refine, histogram, readout, gap, allGraphs, pileCensus, signWalks, markTest, readoutsUnderRelabeling, HEXAGON, TRIANGLES };
+})();
+// ===== ENGINE:END =====
+</script>
+
+<script>
+const el = (id) => document.getElementById(id);
+function showTab(name) {
+  for (const t of ["look", "und", "build"]) el(t).classList.toggle("hidden", t !== name);
+  el("tabLook").classList.toggle("tab-active", name === "look");
+  el("tabUnd").classList.toggle("tab-active", name === "und");
+  el("tabBuild").classList.toggle("tab-active", name === "build");
+  window.scrollTo(0, 0);
+  if (name === "look") drawCharts();
+}
+function table(id, head, rows) {
+  el(id).innerHTML = "<tr>" + head.map((h) => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map((r) => "<tr" + (r.cls ? ' class="' + r.cls + '"' : "") + ">" + r.cells.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("");
+}
+const fmt = (x, k) => Number(x).toFixed(k === undefined ? 2 : k);
+const grp = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const pct = (x) => fmt(x, 1) + "%";
+const INK = "#0f172a", SUB = "#64748b", GRID = "#e2e8f0";
+const CEDGE = "#257de0", CBLIND = "#f47230", COWN = "#00b894", CA = [106, 76, 226], CB = [242, 166, 0], CMIX = [213, 217, 224];
+
+// Numbers from one full run of the experiments (see "Re-run this sweep").
+// Every pair is [mean %, standard error] over the stated number of graphs.
+const RECORDED = {
+  "two": { "none": [68.462,2.112], "rows": [
+    {"h":0,"gcn":[95.064,0.73],"separate":[97.115,0.829],"diff":[26.603,1.881]},
+    {"h":0.1,"gcn":[86.603,1.406],"separate":[90.577,1.21],"diff":[18.141,1.951]},
+    {"h":0.2,"gcn":[70.321,2.168],"separate":[80.641,1.759],"diff":[1.859,1.873]},
+    {"h":0.3,"gcn":[58.526,1.509],"separate":[74.295,2.095],"diff":[-9.936,1.441]},
+    {"h":0.4,"gcn":[56.154,1.418],"separate":[69.808,1.906],"diff":[-12.308,2.179]},
+    {"h":0.5,"gcn":[57.372,1.639],"separate":[68.269,2.063],"diff":[-11.09,1.596]},
+    {"h":0.6,"gcn":[65.385,1.742],"separate":[68.654,2.119],"diff":[-3.077,2.39]},
+    {"h":0.7,"gcn":[79.103,1.531],"separate":[72.821,2.065],"diff":[10.641,2.118]},
+    {"h":0.8,"gcn":[91.218,0.813],"separate":[80.192,2.137],"diff":[22.756,2.074]},
+    {"h":0.9,"gcn":[98.269,0.395],"separate":[90.833,1.201],"diff":[29.808,2.224]},
+    {"h":1,"gcn":[99.808,0.107],"separate":[97.949,0.545],"diff":[31.346,2.099]}
+  ] },
+  "four": { "none": [58.333,1.567], "rows": [
+    {"h":0,"gcn":[38.594,1.298],"separate":[64.896,1.437],"diff":[-19.74,1.719]},
+    {"h":0.1,"gcn":[36.146,1.235],"separate":[59.479,1.385],"diff":[-22.187,1.706]},
+    {"h":0.2,"gcn":[36.927,1.053],"separate":[57.344,1.369],"diff":[-21.406,1.79]},
+    {"h":0.3,"gcn":[43.021,0.929],"separate":[57.813,1.247],"diff":[-15.313,1.758]},
+    {"h":0.4,"gcn":[54.063,1.444],"separate":[61.406,1.506],"diff":[-4.271,1.77]},
+    {"h":0.5,"gcn":[67.396,0.914],"separate":[66.927,1.414],"diff":[9.063,1.579]},
+    {"h":0.6,"gcn":[83.854,0.922],"separate":[75.469,1.159],"diff":[25.521,1.416]},
+    {"h":0.7,"gcn":[92.76,0.697],"separate":[83.854,1.05],"diff":[34.427,1.527]},
+    {"h":0.8,"gcn":[96.094,0.534],"separate":[91.094,0.896],"diff":[37.76,1.451]},
+    {"h":0.9,"gcn":[99.115,0.179],"separate":[96.302,0.538],"diff":[40.781,1.508]},
+    {"h":1,"gcn":[99.844,0.087],"separate":[99.063,0.296],"diff":[41.51,1.526]}
+  ] },
+  "depth": [
+    {"layers":1,"gcn":[89.423,1.188],"none":[68.75,2.804]},
+    {"layers":2,"gcn":[95.481,0.729],"none":[68.942,2.76]},
+    {"layers":3,"gcn":[95.288,0.757],"none":[68.846,2.905]},
+    {"layers":4,"gcn":[96.058,0.795],"none":[68.077,2.764]},
+    {"layers":6,"gcn":[91.923,3.211],"none":[67.981,2.891]},
+    {"layers":8,"gcn":[86.827,4.255],"none":[67.596,2.977]},
+    {"layers":12,"gcn":[58.558,4.36],"none":[66.058,2.52]},
+    {"layers":16,"gcn":[49.808,1.15],"none":[58.269,2.849]}
+  ],
+  "gentle": [
+    {"layers":12,"gcn":[81.923,4.979],"none":[68.654,2.706]},
+    {"layers":16,"gcn":[52.115,2.484],"none":[68.462,2.714]}
+  ],
+  "agg": {"gcn":[91.218,0.813],"mean":[91.218,0.878],"sum":[87.756,1.412]},
+  "wash": [
+    {"k":0,"raw":[68.75,2.804],"rescaled":[68.942,2.731]},
+    {"k":1,"raw":[89.423,1.188],"rescaled":[89.327,1.259]},
+    {"k":2,"raw":[95.673,0.606],"rescaled":[95.481,0.508]},
+    {"k":4,"raw":[96.442,0.628],"rescaled":[96.25,0.473]},
+    {"k":8,"raw":[95.962,0.668],"rescaled":[95.577,0.641]},
+    {"k":16,"raw":[89.231,2.024],"rescaled":[95.096,0.744]},
+    {"k":32,"raw":[56.154,1.931],"rescaled":[94.615,0.692]},
+    {"k":64,"raw":[55,1.767],"rescaled":[90.385,3.047]}
+  ]
+};
+
+// ------------------------------------------------------------ a line chart
+// spec: x[], series[{name,color,y[],se[]}], y0,y1,yTicks, yText, log, even, marks
+const CHARTS = {};
+function lineChart(id, spec) { CHARTS[id] = spec; paintChart(id); }
+function drawCharts() { for (const id of Object.keys(CHARTS)) paintChart(id); }
+function paintChart(id) {
+  const s = CHARTS[id], box = el(id), W = Math.max(260, box.clientWidth || 640), H = s.height || 250;
+  const L = 48, R = 18, T = 12, B = 40, xs = s.x;
+  const at = (v) => L + (W - L - R) * (v - xs[0]) / (xs[xs.length - 1] - xs[0]);
+  const fx = (i) => (s.even ? L + (W - L - R) * i / (xs.length - 1) : at(xs[i]));
+  const g = (v) => (s.log ? Math.log10(v) : v), lo = g(s.y0), hi = g(s.y1);
+  const fy = (v) => H - B - (H - T - B) * (Math.min(hi, Math.max(lo, g(v))) - lo) / (hi - lo);
+  let o = "";
+  for (const t of s.yTicks) o += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + fy(t).toFixed(1) + '" y2="' + fy(t).toFixed(1) + '" stroke="' + GRID + '"/><text x="' + (L - 7) + '" y="' + (fy(t) + 4).toFixed(1) + '" font-size="12" text-anchor="end" fill="' + SUB + '">' + s.yText(t) + "</text>";
+  xs.forEach((v, i) => { if (s.xShow && !s.xShow(v)) return; o += '<text x="' + fx(i).toFixed(1) + '" y="' + (H - B + 17) + '" font-size="12" text-anchor="middle" fill="' + SUB + '">' + s.xText(v) + "</text>"; });
+  o += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 5) + '" font-size="12" text-anchor="middle" fill="' + SUB + '">' + s.xLabel + "</text>";
+  for (const m of s.marks || []) {
+    const right = at(m.x) > W * 0.6;
+    o += '<line x1="' + at(m.x).toFixed(1) + '" x2="' + at(m.x).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#94a3b8"/><text x="' + (at(m.x) + (right ? -6 : 6)).toFixed(1) + '" y="' + (T + 11) + '" font-size="12" text-anchor="' + (right ? "end" : "start") + '" fill="#334155">' + m.label + "</text>";
+  }
+  const line = (q, k) => q.y.map((v, i) => fx(i).toFixed(1) + "," + fy(k ? v + k * q.se[i] : v).toFixed(1));
+  for (const q of s.series) if (q.se) o += '<polygon fill="' + q.color + '" opacity="0.14" points="' + line(q, 1).concat(line(q, -1).reverse()).join(" ") + '"/>';
+  for (const q of s.series) {
+    o += '<polyline fill="none" stroke="' + q.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + line(q, 0).join(" ") + '"/>';
+    if (xs.length <= 14) q.y.forEach((v, i) => { o += '<circle cx="' + fx(i).toFixed(1) + '" cy="' + fy(v).toFixed(1) + '" r="4" fill="' + q.color + '" stroke="#fff" stroke-width="2"/>'; });
+  }
+  o += '<line class="cross" x1="0" x2="0" y1="' + T + '" y2="' + (H - B) + '" stroke="' + INK + '" opacity="0"/>';
+  box.innerHTML = '<div class="legend">' + s.series.map((q) => '<span><i style="background:' + q.color + '"></i>' + q.name + "</span>").join("") + '</div><svg viewBox="0 0 ' + W + " " + H + '" style="height:' + H + 'px" role="img" aria-label="' + s.aria + '">' + o + '</svg><div class="tip"></div>';
+  const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), cross = box.querySelector(".cross");
+  svg.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width; let k = 0;
+    xs.forEach((_, i) => { if (Math.abs(fx(i) - px) < Math.abs(fx(k) - px)) k = i; });
+    cross.setAttribute("x1", fx(k)); cross.setAttribute("x2", fx(k)); cross.setAttribute("opacity", "0.35");
+    tip.innerHTML = "<b>" + s.xTip(xs[k]) + "</b><br>" + s.series.map((q) => '<i style="background:' + q.color + '"></i>' + s.tip(q.y[k], q, k) + " " + q.name).join("<br>");
+    tip.style.display = "block";
+    const w = tip.offsetWidth, x = fx(k) * r.width / W;
+    tip.style.left = Math.max(0, Math.min(r.width - w, x + (x > r.width / 2 ? -w - 10 : 10))) + "px";
+    tip.style.top = (svg.getBoundingClientRect().top - box.getBoundingClientRect().top + 10) + "px";
+  });
+  svg.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("opacity", "0"); });
+}
+let resizeT = 0;
+window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(drawCharts, 120); });
+
+// ------------------------------------------------------- panel 1: messages
+const mixColour = (t) => { const a = t > 0.5 ? CA : CB, k = Math.abs(t - 0.5) * 2; return "rgb(" + a.map((c, i) => Math.round(CMIX[i] + (c - CMIX[i]) * k)).join(",") + ")"; };
+const inkOn = (t) => (t > 0.8 ? "#fff" : INK);
+const A0 = [1, 0], B0 = [0, 1];
+const ring = (n, cx, cy, r, turn) => Array.from({ length: n }, (_, i) => [cx + r * Math.cos(turn + 2 * Math.PI * i / n), cy + r * Math.sin(turn + 2 * Math.PI * i / n)]);
+const PRESETS = {
+  house: { edges: [[0, 1], [0, 2], [1, 2], [2, 3], [3, 4], [3, 5], [4, 5], [5, 6]], pos: [[62, 70], [62, 214], [158, 142], [258, 142], [330, 54], [330, 226], [404, 140]], x: [A0, A0, A0, B0, B0, B0, B0], sel: 2 },
+  star: { edges: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6]], pos: [[220, 132]].concat(ring(6, 220, 132, 98, 0)), x: [B0, A0, A0, A0, A0, A0, A0], sel: 0 },
+  hexagon: { edges: ENGINE.HEXAGON.edges, pos: ring(6, 220, 132, 98, 0), x: [A0, A0, A0, A0, A0, A0], sel: 0 },
+  triangles: { edges: ENGINE.TRIANGLES.edges, pos: ring(3, 120, 145, 72, -Math.PI / 2).concat(ring(3, 320, 145, 72, -Math.PI / 2)), x: [A0, A0, A0, A0, A0, A0], sel: 0 }
+};
+let PG, PGMODE = "inspect", PGFROM = -1, PGORDER = null, PGSHUF = 0;
+const resetOrder = () => { PGORDER = null; PGSHUF = 0; };
+function loadPreset(k) {
+  const p = PRESETS[k];
+  PG = { edges: p.edges.map((e) => e.slice()), pos: p.pos.map((q) => q.slice()), x: p.x.map((q) => q.slice()), sel: p.sel };
+  PGFROM = -1; resetOrder(); drawPG();
+}
+const pgGraph = () => ENGINE.makeGraph(PG.pos.length, PG.edges);
+function reach(G, v, k) {
+  let seen = new Set([v]);
+  for (let i = 0; i < k; i++) { const next = new Set(seen); for (const a of seen) for (const b of G.nbr[a]) next.add(b); seen = next; }
+  return seen;
+}
+const HINTS = {
+  inspect: "Click a node to read its messages.",
+  edge: "Click two nodes to connect them, or to cut the edge between them.",
+  add: "Click an empty spot to place a node (up to 10).",
+  del: "Click a node to remove it.",
+  flip: "Click a node to swap its starting numbers."
+};
+function drawPG() {
+  const G = pgGraph(), kind = el("pgKind").value, layers = +el("pgLayers").value, v = PG.sel;
+  el("pgLayersV").textContent = layers;
+  const run = ENGINE.passMessages(G, PG.x, kind, layers, PGORDER), H = run.H[layers], seen = reach(G, v, layers);
+  let o = '<rect x="0" y="0" width="440" height="290" fill="transparent"/>';
+  PG.edges.forEach(([a, b]) => {
+    const hot = layers > 0 && (a === v || b === v);
+    o += '<line x1="' + PG.pos[a][0] + '" y1="' + PG.pos[a][1] + '" x2="' + PG.pos[b][0] + '" y2="' + PG.pos[b][1] + '" stroke="' + (hot ? CEDGE : "#cbd5e1") + '" stroke-width="' + (hot ? 4 : 2) + '"/>';
+  });
+  PG.pos.forEach(([x, y], i) => {
+    const s = H[i][0] + H[i][1], t = s > 0 ? H[i][0] / s : 0.5, on = i === v || i === PGFROM;
+    o += '<g data-node="' + i + '" tabindex="0" role="button" aria-label="Node ' + i + ", " + fmt(H[i][0]) + " and " + fmt(H[i][1]) + '" style="cursor:pointer">' +
+      (seen.has(i) ? '<circle cx="' + x + '" cy="' + y + '" r="25" fill="none" stroke="' + CEDGE + '" stroke-width="2" opacity="0.6"/>' : "") +
+      '<circle cx="' + x + '" cy="' + y + '" r="20" fill="' + mixColour(t) + '" stroke="' + (on ? INK : "#fff") + '" stroke-width="' + (on ? 4 : 2) + '"/>' +
+      '<text x="' + x + '" y="' + (y + 5.5) + '" text-anchor="middle" font-size="16" font-weight="800" fill="' + inkOn(t) + '">' + i + "</text>" +
+      '<text x="' + x + '" y="' + (y + 42) + '" text-anchor="middle" font-size="13.5" fill="' + INK + '" stroke="#fcfdff" stroke-width="4" paint-order="stroke">' + fmt(H[i][0]) + " | " + fmt(H[i][1]) + "</text></g>";
+  });
+  el("pg").innerHTML = o;
+  el("pgHint").innerHTML = HINTS[PGMODE] + " After " + layers + (layers === 1 ? " layer" : " layers") + ", node " + v + " has heard from " + seen.size + " of " + G.n + " nodes, itself included (blue rings).";
+  const last = { gcn: "scale and add", sum: "add them", mean: "average them", max: "largest in each column", listed: "add, weighted by position" }[kind];
+  const weight = (m, i, n) => (kind === "gcn" ? fmt(m.w, 3) : kind === "mean" ? "1/" + n : kind === "sum" ? "1" : kind === "listed" ? (i ? "1/" + (i + 1) : "1") : "&ndash;");
+  el("pgMsgs").innerHTML = layers === 0
+    ? '<p class="note">No layers yet: every node only knows its own two numbers. Move the slider to 1.</p>'
+    : run.log.map((step, l) => '<table class="msg"><caption>Layer ' + (l + 1) + ": node " + v + " hears " + step[v].msgs.length + (step[v].msgs.length === 1 ? " message" : " messages") + "</caption><tr><th>from</th><th>its numbers</th><th>weight</th></tr>" +
+      step[v].msgs.map((m, i) => "<tr><td>node " + m.from + (m.from === v ? " (itself)" : "") + "</td><td>" + m.vec.map((z) => fmt(z)).join(" | ") + "</td><td>" + weight(m, i, step[v].msgs.length) + "</td></tr>").join("") +
+      '<tr class="sum"><td>' + last + "</td><td>" + step[v].out.map((z) => fmt(z)).join(" | ") + "</td><td></td></tr></table>").join("");
+  const base = ENGINE.passMessages(G, PG.x, kind, layers).H[layers][v];
+  el("pgShuffleNote").innerHTML = PGSHUF === 0 ? "Shuffling changes the order in which messages arrive and nothing else."
+    : "Shuffled " + PGSHUF + (PGSHUF === 1 ? " time" : " times") + ". Node " + v + " was " + base.map((z) => fmt(z, 3)).join(" | ") + " and is now " + H[v].map((z) => fmt(z, 3)).join(" | ") + ". " +
+      (ENGINE.gap(base, H[v]) < 1e-9 ? '<b class="ok">Same answer.</b>' : '<b class="warn">Different answer for the same graph.</b>');
+}
+function pgNode(i) {
+  if (PGMODE === "inspect" || PGMODE === "add") PG.sel = i;
+  else if (PGMODE === "flip") { PG.x[i] = PG.x[i].slice().reverse(); PG.sel = i; }
+  else if (PGMODE === "edge") {
+    if (PGFROM < 0) PGFROM = i;
+    else {
+      if (PGFROM !== i) {
+        const lo = Math.min(i, PGFROM), hi = Math.max(i, PGFROM), k = PG.edges.findIndex(([a, b]) => Math.min(a, b) === lo && Math.max(a, b) === hi);
+        if (k >= 0) PG.edges.splice(k, 1); else PG.edges.push([lo, hi]);
+        PG.sel = i; resetOrder();
+      }
+      PGFROM = -1;
+    }
+  } else if (PGMODE === "del" && PG.pos.length > 1) {
+    PG.pos.splice(i, 1); PG.x.splice(i, 1);
+    PG.edges = PG.edges.filter(([a, b]) => a !== i && b !== i).map(([a, b]) => [a > i ? a - 1 : a, b > i ? b - 1 : b]);
+    PG.sel = Math.min(PG.sel > i ? PG.sel - 1 : PG.sel, PG.pos.length - 1); resetOrder();
+  }
+  drawPG();
+}
+el("pg").addEventListener("click", (e) => {
+  const g = e.target.closest("[data-node]");
+  if (g) { pgNode(+g.dataset.node); return; }
+  if (PGMODE === "add" && PG.pos.length < 10) {
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(el("pg").getScreenCTM().inverse());
+    PG.pos.push([Math.max(40, Math.min(400, p.x)), Math.max(28, Math.min(240, p.y))]);
+    PG.x.push(A0.slice()); PG.sel = PG.pos.length - 1; resetOrder(); drawPG();
+  }
+});
+el("pg").addEventListener("keydown", (e) => {
+  const g = e.target.closest("[data-node]");
+  if (!g || (e.key !== "Enter" && e.key !== " ")) return;
+  e.preventDefault(); const i = +g.dataset.node; pgNode(i);
+  const back = el("pg").querySelector('[data-node="' + i + '"]'); if (back) back.focus();
+});
+for (const b of document.querySelectorAll("[data-mode]")) b.addEventListener("click", () => {
+  PGMODE = b.dataset.mode; PGFROM = -1;
+  for (const c of document.querySelectorAll("[data-mode]")) c.setAttribute("aria-pressed", c === b);
+  drawPG();
+});
+el("pgPreset").addEventListener("change", (e) => loadPreset(e.target.value));
+el("pgKind").addEventListener("change", drawPG);
+el("pgLayers").addEventListener("input", drawPG);
+el("pgShuffle").addEventListener("click", () => {
+  PGSHUF++; const rnd = ENGINE.rng(840 + PGSHUF);
+  PGORDER = pgGraph().nbr.map((l) => ENGINE.shuffled(l.length, rnd).map((i) => l[i]));
+  drawPG();
+});
+loadPreset("house");
+
+// ------------------------------------------------------- panel 2: training
+let TRSEED = 1;
+// A small spring layout, only for drawing. Left and right are the TRUE sides.
+function layout(d) {
+  const n = d.y.length, rnd = ENGINE.rng(500 + d.opts.seed), side = (i) => (d.y[i] ? 325 : 115);
+  const p = d.y.map((_, i) => [side(i) + 70 * (rnd() - 0.5), 150 + 200 * (rnd() - 0.5)]);
+  for (let it = 0; it < 160; it++) {
+    const f = p.map(([x, y], i) => [(side(i) - x) * 0.04, (150 - y) * 0.03]);
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) {
+      const dx = p[i][0] - p[j][0], dy = p[i][1] - p[j][1], q = 11 / (dx * dx + dy * dy + 20);
+      f[i][0] += dx * q; f[i][1] += dy * q; f[j][0] -= dx * q; f[j][1] -= dy * q;
+    }
+    const step = 4 * (1 - it / 200);
+    p.forEach((q, i) => { q[0] = Math.max(14, Math.min(426, q[0] + step * f[i][0])); q[1] = Math.max(14, Math.min(286, q[1] + step * f[i][1])); });
+  }
+  return p;
+}
+function drawPrediction(id, d, p, ans, faint) {
+  const shown = new Set(d.labelled);
+  let o = d.G.edges.map(([a, b]) => '<line x1="' + p[a][0].toFixed(1) + '" y1="' + p[a][1].toFixed(1) + '" x2="' + p[b][0].toFixed(1) + '" y2="' + p[b][1].toFixed(1) + '" stroke="#cbd5e1" stroke-width="1"' + (faint ? ' stroke-dasharray="2 6" opacity="0.6"' : "") + "/>").join("");
+  p.forEach(([x, y], v) => {
+    o += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (shown.has(v) ? 9 : 7.5) + '" fill="rgb(' + (ans[v] ? CB : CA).join(",") + ')" stroke="' + (shown.has(v) ? INK : "#fff") + '" stroke-width="' + (shown.has(v) ? 3 : 1.5) + '"/>';
+    if (ans[v] !== d.y[v]) o += '<text x="' + x.toFixed(1) + '" y="' + (y + 7).toFixed(1) + '" text-anchor="middle" font-size="22" font-weight="900" fill="#991b1b" stroke="#fff" stroke-width="3" paint-order="stroke">&times;</text>';
+  });
+  el(id).innerHTML = o;
+}
+function runTraining() {
+  const h = +el("trH").value / 100, perClass = +el("trL").value, layers = +el("trD").value;
+  el("trHV").textContent = Math.round(100 * h) + "%"; el("trLV").textContent = perClass; el("trDV").textContent = layers;
+  const d = ENGINE.communityGraph({ h, perClass, seed: TRSEED }), p = layout(d);
+  const o = { layers, trace: true, seed: 1000 + TRSEED };
+  const a = ENGINE.train(d, "gcn", o), b = ENGINE.train(d, "none", o), hidden = d.y.length - d.labelled.length;
+  drawPrediction("trA", d, p, ENGINE.predict(a.f.out), false); drawPrediction("trB", d, p, ENGINE.predict(b.f.out), true);
+  const right = (t) => Math.round(t.acc * hidden), diff = right(a) - right(b);
+  const tile = (label, big, small) => '<div class="tile"><p class="lbl">' + label + '</p><p class="big">' + big + '</p><p class="s">' + small + "</p></div>";
+  el("trTiles").innerHTML =
+    tile("With edges", pct(100 * a.acc), right(a) + " of " + hidden + " unlabelled nodes right") +
+    tile("Edges ignored", pct(100 * b.acc), right(b) + " of " + hidden + " unlabelled nodes right") +
+    tile("On this graph, edges", diff === 0 ? "change nothing" : diff > 0 ? "help" : "hurt", diff === 0 ? "both got the same number right" : Math.abs(diff) + (Math.abs(diff) === 1 ? " node" : " nodes") + (diff > 0 ? " more" : " fewer") + " right") +
+    tile("Class signal kept", fmt(ENGINE.signalKept(h, 6, 2)), "per round of averaging, for a node with 6 neighbours");
+  lineChart("trChart", {
+    x: a.accCurve.map((_, i) => i), xShow: (v) => v % 20 === 0, xText: (v) => v, xTip: (v) => "after step " + v, xLabel: "training step",
+    y0: 0, y1: 100, yTicks: [0, 25, 50, 75, 100], yText: (v) => v + "%", height: 220, aria: "Accuracy by training step for both networks",
+    tip: (v) => pct(v),
+    series: [{ name: "with edges", color: CEDGE, y: a.accCurve.map((v) => 100 * v) }, { name: "edges ignored", color: CBLIND, y: b.accCurve.map((v) => 100 * v) }]
+  });
+  el("trNote").innerHTML = "Graph seed " + TRSEED + ", " + d.G.edges.length + " edges, exactly " + Math.round(100 * ENGINE.homophily(d.G, d.y)) + "% of them inside a community. Both networks have " + ENGINE.paramCount(a.net) + " numbers and start from the same weights. One graph is one sample: press New graph a few times before you believe a difference, or look at the averages below.";
+  drawSmoothing(d);
+}
+let trWait = 0;
+const queueTraining = () => { cancelAnimationFrame(trWait); trWait = requestAnimationFrame(runTraining); };
+for (const id of ["trH", "trL", "trD"]) el(id).addEventListener("input", queueTraining);
+el("trNew").addEventListener("click", () => { TRSEED++; runTraining(); });
+
+// ----------------------------------------------------- panel 3: homophily
+let HNAME = "two";
+const ZERO = { two: 1 / 2 - 1 / 12, four: 1 / 4 - 3 / 24 };
+function drawSweep() {
+  const r = RECORDED[HNAME], C = HNAME === "two" ? 2 : 4, z = ZERO[HNAME];
+  el("hTwo").setAttribute("aria-pressed", HNAME === "two"); el("hFour").setAttribute("aria-pressed", HNAME === "four");
+  el("hTitle").textContent = "Accuracy on unlabelled nodes, " + (C === 2 ? "two communities, 60 nodes" : "four communities, 80 nodes") + ", about 6 neighbours each";
+  lineChart("hChart", {
+    x: r.rows.map((q) => 100 * q.h), xText: (v) => Math.round(v) + "%", xShow: (v) => Math.round(v) % 20 === 0, xTip: (v) => Math.round(v) + "% of edges inside", xLabel: "edges that stay inside a community",
+    y0: 20, y1: 100, yTicks: [20, 40, 60, 80, 100], yText: (v) => v + "%", height: 290, aria: "Accuracy against homophily for three networks",
+    marks: [{ x: 100 * z, label: "signal cancels at " + fmt(100 * z, 1) + "%" }],
+    tip: (v, q, k) => pct(v) + " &plusmn; " + fmt(q.se[k], 1),
+    series: [
+      { name: "GCN, uses the edges", color: CEDGE, y: r.rows.map((q) => q.gcn[0]), se: r.rows.map((q) => q.gcn[1]) },
+      { name: "edges ignored", color: CBLIND, y: r.rows.map(() => r.none[0]), se: r.rows.map(() => r.none[1]) },
+      { name: "own vector kept separate", color: COWN, y: r.rows.map((q) => q.separate[0]), se: r.rows.map((q) => q.separate[1]) }
+    ]
+  });
+  const worst = r.rows.reduce((a, b) => (b.gcn[0] < a.gcn[0] ? b : a)), hurt = r.rows.filter((q) => q.diff[0] < -2 * q.diff[1]);
+  el("hNote").innerHTML = "The GCN is weakest at " + Math.round(100 * worst.h) + "% (" + pct(worst.gcn[0]) + "). It is worse than ignoring the edges, by more than two standard errors, from " + Math.round(100 * hurt[0].h) + "% to " + Math.round(100 * hurt[hurt.length - 1].h) + "%. " +
+    (C === 2 ? "At 0% it recovers to " + pct(r.rows[0].gcn[0]) + ", because with two communities &ldquo;everyone around me is different&rdquo; tells you the answer." : "At 0% it stays at " + pct(r.rows[0].gcn[0]) + ": with four communities, knowing that your neighbours are different does not say which one you are.");
+  table("hTable", ["edges inside", "signal kept", "GCN", "edges ignored", "own vector separate", "GCN minus ignored"], r.rows.map((q) => ({ cls: q === worst ? "here" : "", cells: [
+    Math.round(100 * q.h) + "%", fmt(ENGINE.signalKept(q.h, 6, C), 3), pct(q.gcn[0]) + " &plusmn; " + fmt(q.gcn[1], 1), pct(r.none[0]) + " &plusmn; " + fmt(r.none[1], 1),
+    pct(q.separate[0]) + " &plusmn; " + fmt(q.separate[1], 1), (q.diff[0] > 0 ? "+" : "") + fmt(q.diff[0], 1) + " &plusmn; " + fmt(q.diff[1], 1)] })));
+}
+el("hTwo").addEventListener("click", () => { HNAME = "two"; el("hRunNote").textContent = ""; drawSweep(); });
+el("hFour").addEventListener("click", () => { HNAME = "four"; el("hRunNote").textContent = ""; drawSweep(); });
+const matches = (acc, pair) => { const s = ENGINE.summary(acc); return Math.abs(s.mean - pair[0]) < 6e-4 && Math.abs(s.se - pair[1]) < 6e-4; };
+el("hRun").addEventListener("click", () => {
+  const name = HNAME, r = RECORDED[name], jobs = [["none", 0.5, r.none]];
+  for (const q of r.rows) { jobs.push(["gcn", q.h, q.gcn]); jobs.push(["separate", q.h, q.separate]); }
+  let k = 0, ok = 0; const lock = (on) => { for (const id of ["hRun", "hTwo", "hFour"]) el(id).disabled = on; };
+  lock(true);
+  (function next() {
+    if (k === jobs.length) {
+      lock(false);
+      el("hRunNote").textContent = "Done: " + jobs.length * 30 + " networks trained, " + ok + " of " + jobs.length + " averages match the stored ones." + (ok < jobs.length ? " The rest differ because this browser rounds tanh, exp or cos differently." : "");
+      return;
+    }
+    el("hRunNote").textContent = "Training networks " + (30 * k + 1) + " to " + 30 * (k + 1) + " of " + 30 * jobs.length;
+    setTimeout(() => { const [kind, h, pair] = jobs[k]; if (matches(ENGINE.runStudy(name, kind, { h }), pair)) ok++; k++; next(); }, 10);
+  })();
+});
+drawSweep();
+
+// --------------------------------------------------------- panel 4: depth
+function drawSmoothing(d) {
+  const left = ENGINE.smoothing(d.G, d.X, 32), l2 = Math.abs(ENGINE.secondEigen(d.G).value), join = ENGINE.isConnected(d.G);
+  lineChart("sChart", {
+    x: left.map((_, i) => i), xText: (v) => v, xShow: (v) => v % 4 === 0, xTip: (v) => v + " rounds", xLabel: "rounds of message passing",
+    y0: 1e-4, y1: 1, log: true, yTicks: [1, 0.1, 0.01, 0.001, 0.0001], yText: (v) => +(100 * v).toFixed(2) + "%", height: 250, aria: "Difference between nodes left after each round",
+    tip: (v) => (100 * v).toPrecision(3) + "%",
+    series: [{ name: "measured", color: CEDGE, y: left.map((v) => v / left[0]) }, { name: "slowest possible: " + fmt(l2, 3) + " per round", color: "#94a3b8", y: left.map((_, k) => Math.pow(l2, k)) }]
+  });
+  const at = left.findIndex((v) => v < 0.01 * left[0]);
+  el("sNote").innerHTML = "The second eigenvalue of this graph is <b>" + fmt(l2, 4) + "</b>. The first round leaves a factor of " + fmt(left[1] / left[0], 3) + ", round 32 a factor of " + fmt(left[32] / left[31], 4) + ". " +
+    (join ? (at > 0 ? "Less than 1% of the difference is left after " + at + " rounds." : "More than 1% is still there after 32 rounds.") : "This graph falls into separate pieces, so one difference never fades: which piece a node is in.");
+}
+{
+  const D = RECORDED.depth, S = RECORDED.wash;
+  const axis = { even: true, y0: 40, y1: 100, yTicks: [40, 60, 80, 100], yText: (v) => v + "%", height: 230, xText: (v) => v, tip: (v, q, k) => pct(v) + " &plusmn; " + fmt(q.se[k], 1) };
+  const col = (rows, k, name, color) => ({ name, color, y: rows.map((r) => r[k][0]), se: rows.map((r) => r[k][1]) });
+  lineChart("dChart", Object.assign({ x: D.map((r) => r.layers), xTip: (v) => v + (v === 1 ? " layer" : " layers"), xLabel: "layers", aria: "Accuracy by depth",
+    series: [col(D, "gcn", "GCN", CEDGE), col(D, "none", "edges ignored", CBLIND)] }, axis));
+  lineChart("wChart", Object.assign({ x: S.map((r) => r.k), xTip: (v) => v + (v === 1 ? " round" : " rounds") + " of smoothing", xLabel: "rounds of smoothing before training", aria: "Accuracy after smoothing",
+    series: [col(S, "raw", "smoothed", CEDGE), col(S, "rescaled", "smoothed, then stretched back", COWN)] }, axis));
+  const c = (p) => pct(p[0]) + " &plusmn; " + fmt(p[1], 1);
+  table("dTable", ["layers", "training", "GCN", "edges ignored"], D.map((r) => ({ cells: [r.layers, "120 steps, step size 0.2", c(r.gcn), c(r.none)] })).concat(RECORDED.gentle.map((r) => ({ cls: "here", cells: [r.layers, "600 steps, step size 0.05", c(r.gcn), c(r.none)] }))));
+  table("wTable", ["rounds of smoothing", "smoothed", "smoothed, then stretched back"], S.map((r) => ({ cells: [r.k, c(r.raw), c(r.rescaled)] })));
+}
+
+// ------------------------------------------- panel 5: hexagon, triangles
+let CXFEAT = "same", CXPERM = [0, 1, 2, 3, 4, 5], CXN = 0, CXSEED = 1, CXCOUNT = 0, CXMARK = null;
+const CXSUM = [0, 0];
+const HEXPOS = ring(6, 150, 100, 72, 0), TRIPOS = ring(3, 85, 112, 50, -Math.PI / 2).concat(ring(3, 215, 112, 50, -Math.PI / 2));
+function miniGraph(edges, pos, r, label, fill) {
+  return edges.map(([a, b]) => '<line x1="' + pos[a][0].toFixed(1) + '" y1="' + pos[a][1].toFixed(1) + '" x2="' + pos[b][0].toFixed(1) + '" y2="' + pos[b][1].toFixed(1) + '" stroke="#94a3b8" stroke-width="2"/>').join("") +
+    pos.map(([x, y], i) => '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r + '" fill="' + (fill ? fill(i) : "#e2e8f0") + '" stroke="#334155" stroke-width="1.5"/>' +
+      (label ? '<text x="' + x.toFixed(1) + '" y="' + (y + 5).toFixed(1) + '" text-anchor="middle" font-size="14" font-weight="800" fill="' + INK + '">' + label(i) + "</text>" : "")).join("");
+}
+const oneHot = (i) => Array.from({ length: 6 }, (_, j) => (i === j ? 1 : 0));
+function newMarks() { const rnd = ENGINE.rng(8400 + CXSEED++); CXMARK = Array.from({ length: 6 }, () => (rnd() < 0.5 ? 1 : -1)); }
+const markIndex = () => CXMARK.reduce((m, z, i) => m + (z > 0 ? 1 << i : 0), 0);
+const walkScore = (G) => ENGINE.signWalks(G)[markIndex()];
+function countMarks() { CXSUM[0] += walkScore(ENGINE.relabel(ENGINE.HEXAGON, CXPERM)); CXSUM[1] += walkScore(ENGINE.TRIANGLES); CXCOUNT++; }
+function drawCX() {
+  const hexPos = []; CXPERM.forEach((q, i) => { hexPos[q] = HEXPOS[i]; });
+  const hex = ENGINE.relabel(ENGINE.HEXAGON, CXPERM), tri = ENGINE.TRIANGLES;
+  const X = Array.from({ length: 6 }, (_, i) => (CXFEAT === "same" ? [1] : CXFEAT === "id" ? oneHot(i) : [CXMARK[i]]));
+  const label = CXFEAT === "coin" ? (i) => (CXMARK[i] > 0 ? "+1" : "&minus;1") : (i) => i;
+  const fill = CXFEAT === "same" ? null : CXFEAT === "id" ? () => "#dbeafe" : (i) => (CXMARK[i] > 0 ? "#bfdbfe" : "#fff");
+  el("cxA").innerHTML = miniGraph(hex.edges, hexPos, 15, label, fill); el("cxB").innerHTML = miniGraph(tri.edges, TRIPOS, 15, label, fill);
+  const read = (G) => ENGINE.readout(G, X, "sum", 3, 4, 7).graph, a0 = read(ENGINE.HEXAGON), a = read(hex), b = read(tri);
+  const row = (n, v) => ({ cells: [n].concat(v.map((z) => fmt(z, 6))) }), rows = [row("hexagon, original names", a0)];
+  if (CXN) rows.push(row("the same hexagon, renamed", a));
+  rows.push(row("two triangles", b));
+  table("cxTable", ["the network's answer", "1st", "2nd", "3rd", "4th"], rows);
+  const bits = a0.every((z, i) => Object.is(z, b[i])), renamed = ENGINE.gap(a0, a) < 1e-9;
+  el("cxNote").innerHTML = (bits ? '<b class="warn">Hexagon and triangles give identical answers, bit for bit.</b> ' + (CXFEAT === "coin" ? "These marks happen not to break the tie. Draw new ones." : "More layers or other weights will not change that.") : '<b class="ok">Hexagon and triangles now differ.</b>') +
+    (CXN ? " " + (renamed ? "Renaming the hexagon's nodes changes nothing here, as it should." : '<b class="warn">But the renamed hexagon differs from the original too,</b> so &ldquo;different answer&rdquo; no longer means &ldquo;different graph&rdquo;.') : bits ? "" : " Now rename the hexagon's nodes and compare.");
+  el("cxCoin").classList.toggle("hidden", CXFEAT !== "coin");
+  if (CXFEAT === "coin") table("cxCoinTable", ["score from these marks", "this draw", "average of " + CXCOUNT + (CXCOUNT === 1 ? " draw" : " draws"), "average of all 64 patterns"], [
+    { cells: ["hexagon", walkScore(hex), fmt(CXSUM[0] / CXCOUNT), "0 exactly"] }, { cells: ["two triangles", walkScore(tri), fmt(CXSUM[1] / CXCOUNT), "12 exactly"] }]);
+}
+for (const b of document.querySelectorAll("[data-feat]")) b.addEventListener("click", () => {
+  CXFEAT = b.dataset.feat;
+  for (const c of document.querySelectorAll("[data-feat]")) c.setAttribute("aria-pressed", c === b);
+  if (CXFEAT === "coin" && !CXCOUNT) { newMarks(); countMarks(); }
+  drawCX();
+});
+el("cxRename").addEventListener("click", () => { CXN++; CXPERM = ENGINE.shuffled(6, ENGINE.rng(60 + CXN)); drawCX(); });
+el("cxFlip").addEventListener("click", () => { newMarks(); countMarks(); drawCX(); });
+el("cxFlip100").addEventListener("click", () => { for (let i = 0; i < 100; i++) { newMarks(); countMarks(); } drawCX(); });
+drawCX();
+
+// The census of all graphs on six nodes, run once on load.
+const SIX = ENGINE.allGraphs(6), SIXCOL = ENGINE.refine(SIX, 6).map(ENGINE.histogram);
+const CLASSES = {}; SIXCOL.forEach((h, i) => { (CLASSES[h] = CLASSES[h] || []).push(i); });
+const TWINS = Object.values(CLASSES).filter((c) => c.length > 1);
+{
+  // Drawing aid: of all ways to seat six nodes on a ring, keep the one with
+  // the shortest edges.
+  const spots = ring(6, 60, 56, 42, -Math.PI / 2), all = ENGINE.permutations(6), far = (a, b) => Math.hypot(spots[a][0] - spots[b][0], spots[a][1] - spots[b][1]);
+  const neat = (G) => { let best = all[0], cost = Infinity; for (const p of all) { const s = G.edges.reduce((t, [a, b]) => t + far(p[a], p[b]), 0); if (s < cost - 1e-9) { cost = s; best = p; } } return best.map((q) => spots[q]); };
+  el("cxPairs").innerHTML = TWINS.map((c) => '<div><div class="two">' + c.map((i) => '<svg viewBox="0 0 120 112" role="img" aria-label="Six-node graph with ' + SIX[i].edges.length + ' edges">' + miniGraph(SIX[i].edges, neat(SIX[i]), 6) + "</svg>").join("") + '</div><p class="note" style="text-align:center;margin:2px 0 4px">' + SIX[c[0]].edges.length + " edges each</p></div>").join("");
+  el("cxPairsNote").innerHTML = "There are " + SIX.length + " different graphs on six nodes. Colour refinement sorts them into " + Object.keys(CLASSES).length + " classes, and " + TWINS.length + " classes hold two graphs each: the pairs above. On five nodes or fewer it makes no mistakes.";
+}
+
+// ----------------------------------------------- tables in the text, code
+{
+  const pile = [[1, 0], [0, 1], [1, 1]], other = [pile[2], pile[0], pile[1]], show = (v) => v.map((z) => fmt(z)).join(" | ");
+  const verdict = (good, yes, no) => (good ? '<b class="ok">' + yes + "</b>" : '<b class="warn">' + no + "</b>");
+  table("tOrder", ["aggregator", "messages in order 1, 2, 3", "same messages in order 3, 1, 2", "same answer?"], ["sum", "mean", "max", "listed"].map((k) => {
+    const a = ENGINE.aggregate(k, pile, 2), b = ENGINE.aggregate(k, other, 2);
+    return { cells: [k === "listed" ? "by list position" : k, show(a), show(b), verdict(ENGINE.gap(a, b) < 1e-12, "yes", "no")] };
+  }));
+  const r = [1, 0], b = [0, 1];
+  table("tPiles", ["two different piles (red | blue)", "sum", "mean", "max"], [["one red, or two reds", [r], [r, r]], ["red blue, or red red blue blue", [r, b], [r, r, b, b]], ["red red blue, or red blue blue", [r, r, b], [r, b, b]]].map(([n, p, q]) => ({
+    cells: [n].concat(["sum", "mean", "max"].map((k) => verdict(ENGINE.gap(ENGINE.aggregate(k, p, 2), ENGINE.aggregate(k, q, 2)) > 1e-9, "tells them apart", "looks the same"))) })));
+  table("tKept", ["edges inside", "signal kept, 2 groups", "GCN minus no edges", "signal kept, 4 groups", "GCN minus no edges"], [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1].map((h) => {
+    const sg = (n) => { const x = RECORDED[n].rows.find((q) => q.h === h).diff[0]; return (x > 0 ? "+" : "") + fmt(x, 1); };
+    return { cells: [Math.round(100 * h) + "%", fmt(ENGINE.signalKept(h, 6, 2)), sg("two"), fmt(ENGINE.signalKept(h, 6, 4)), sg("four")] };
+  }));
+}
+const source = (id, ...names) => { el(id).textContent = names.map((n) => String(ENGINE[n]).replace(/\n {2}/g, "\n")).join("\n\n"); };
+source("code1", "makeGraph"); source("code2", "aggregate"); source("code3", "propagation", "propagate"); source("code4", "forward");
+source("code5", "backward", "propagateBack"); source("code6", "numericGrad"); source("code7", "communityGraph", "train");
+source("code8", "smoothing", "secondEigen"); source("code9", "refine", "signWalks");
+
+runTraining();
+
+// ------------------------------------------------------------- self-check
+function selfCheckPanel(fn) {
+  const out = []; let n = 0, bad = 0;
+  const t = (label, test, detail) => {
+    n++; let good = false, note = detail || "";
+    try { const r = test(); good = r === true || (r && r.ok === true); if (r && r.note) note = r.note; } catch (e) { note = "threw: " + e.message; }
+    if (!good) { bad++; console.error("self-check failed: " + label + " " + note); }
+    out.push('<div><span class="' + (good ? "ok" : "warn") + '">' + (good ? "PASS" : "FAIL") + "</span><span>" + label + '</span><span class="m">' + note + "</span></div>");
+  };
+  fn(t);
+  el("selftest").innerHTML = '<p class="note" style="margin:0 0 8px"><b class="' + (bad ? "warn" : "ok") + '">' + n + " checks, " + (bad ? bad + " FAILED" : "all passing") + "</b></p>" + out.join("");
+}
+function runChecks() {
+  const E = ENGINE, d = E.communityGraph({ seed: 1 }), X = E.fromRows(d.X), KINDS = ["sum", "mean", "max", "gcn"];
+  const worst = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i])); return m; };
+  const small = { G: E.makeGraph(7, PRESETS.house.edges), X: PRESETS.house.x };
+  const gradCheck = (kind, layers) => {
+    const own = kind === "separate", P = E.propagation(d.G, own ? "neighbours" : kind), net = E.initNet([6].concat(new Array(layers - 1).fill(8), [2]), 11, own);
+    const g = E.backward(net, P, X, d.y, d.labelled, 0.01); let w = 0, k = 0;
+    for (let l = 0; l < layers; l++) for (const [group, gr] of [["W", g.gW[l].a], ["S", own ? g.gS[l].a : []], ["b", g.gb[l]]]) for (let i = 0; i < gr.length; i++) {
+      const num = E.numericGrad(net, P, X, d.y, d.labelled, 0.01, group, l, i, 1e-5);
+      w = Math.max(w, Math.abs(num - gr[i]) / Math.max(1e-6, Math.abs(num) + Math.abs(gr[i]))); k++;
+    }
+    return { ok: k === E.paramCount(net) && w < 1e-5, note: "all " + k + " numbers, worst relative gap " + w.toExponential(1) };
+  };
+  selfCheckPanel((t) => {
+    t("sum, mean, max and GCN ignore the order of the neighbour lists", () => {
+      const rnd = E.rng(5); let w = 0;
+      for (const kind of KINDS) { const base = E.passMessages(d.G, d.X, kind, 3).H[3]; const order = d.G.nbr.map((l) => E.shuffled(l.length, rnd).map((i) => l[i])); E.passMessages(d.G, d.X, kind, 3, order).H[3].forEach((r, v) => { w = Math.max(w, E.gap(r, base[v]) / Math.max(1, E.gap(r, r.map(() => 0)))); }); }
+      return { ok: w < 1e-12, note: "60 nodes, 3 layers, worst gap " + w.toExponential(1) };
+    });
+    t("Control: the list-position aggregator does not", () => {
+      const order = small.G.nbr.map((l) => l.slice().reverse());
+      return E.passMessages(small.G, small.X, "listed", 2, order).H[2].some((r, v) => E.gap(r, E.passMessages(small.G, small.X, "listed", 2).H[2][v]) > 0.01);
+    });
+    t("The flat message list gives the same result as node-by-node passing", () => ["gcn", "mean", "sum"].every((k) => {
+      const a = E.toRows(E.propagate(E.propagation(d.G, k), X)), b = E.passMessages(d.G, d.X, k, 1).H[1]; return a.every((r, v) => E.gap(r, b[v]) < 1e-12);
+    }));
+    t("The GCN matrix leaves the sqrt(degree + 1) direction unchanged", () => {
+      const u = E.degreeAxis(d.G), v = E.propagate(E.propagation(d.G, "gcn"), E.fromRows(u.map((z) => [z]))).a;
+      return worst(u, v) < 1e-12;
+    }, "that is its eigenvector for eigenvalue 1");
+    t("A node without neighbours keeps its own vector", () => {
+      const G = E.makeGraph(3, [[0, 1]]), H = E.passMessages(G, [[1, 0], [0, 1], [0.25, 0.75]], "gcn", 4).H[4];
+      return E.gap(H[2], [0.25, 0.75]) < 1e-15 && H.every((r) => r.every(isFinite));
+    });
+    t("Renaming the nodes renames the predictions and changes nothing else", () => {
+      const tr = E.train(d, "gcn", { steps: 40 }); let w = 0;
+      for (let s = 1; s <= 10; s++) { const p = E.shuffled(60, E.rng(s)), out = E.toRows(E.forward(tr.net, E.propagation(E.relabel(d.G, p), "gcn"), E.fromRows(E.permuteRows(d.X, p))).out), base = E.toRows(tr.f.out); base.forEach((r, v) => { w = Math.max(w, E.gap(r, out[p[v]])); }); }
+      return { ok: w < 1e-12, note: "10 random renamings, worst gap " + w.toExponential(1) };
+    });
+    t("GCN gradient matches finite differences", () => gradCheck("gcn", 2));
+    t("Three-layer mean network: gradient matches too", () => gradCheck("mean", 3), "its matrix is not symmetric, so a missing transpose would show");
+    t("Network with the separate own-vector matrix: gradient matches", () => gradCheck("separate", 2));
+    t("The two compared networks have the same size and the same starting weights", () => {
+      const a = E.train(d, "gcn", { steps: 0 }).net, b = E.train(d, "none", { steps: 0 }).net;
+      return { ok: E.paramCount(a) === E.paramCount(b) && a.W.every((M, l) => worst(M.a, b.W[l].a) === 0), note: E.paramCount(a) + " numbers each" };
+    });
+    t("The generator hits the requested homophily exactly", () => [0, 0.2, 0.5, 0.85, 1].every((h) => { const g = E.communityGraph({ h, seed: 9 }); return Math.abs(E.homophily(g.G, g.y) - h) < 1e-12 && g.G.edges.length === 180; }));
+    t("Changing homophily leaves every feature and label in place", () => JSON.stringify(E.communityGraph({ h: 0, seed: 4 }).X) === JSON.stringify(E.communityGraph({ h: 1, seed: 4 }).X));
+    t("So the network without edges scores exactly the same at every homophily", () => { const a = [0, 0.4, 1].map((h) => E.train(E.communityGraph({ h, seed: 4 }), "none").acc); return a[0] === a[1] && a[1] === a[2]; });
+    t("On the default graph the edges help", () => {
+      const a = E.train(d, "gcn", { seed: 1001 }).acc, b = E.train(d, "none", { seed: 1001 }).acc; return { ok: a > b, note: pct(100 * a) + " against " + pct(100 * b) };
+    });
+    t("Re-training one stored cell of the sweep reproduces it", () => matches(E.runStudy("two", "gcn", { h: 0.4 }), RECORDED.two.rows[4].gcn), "30 networks at 40% homophily, " + pct(RECORDED.two.rows[4].gcn[0]));
+    t("In the stored sweep the edges clearly hurt at 40% and clearly help at 0% and 80%", () => { const q = (h) => RECORDED.two.rows.find((r) => r.h === h).diff; return q(0.4)[0] < -3 * q(0.4)[1] && q(0)[0] > 3 * q(0)[1] && q(0.8)[0] > 3 * q(0.8)[1]; }, "by more than three standard errors, two communities");
+    t("With four communities they hurt at 0% instead of helping", () => { const q = RECORDED.four.rows[0].diff; return q[0] < -3 * q[1]; });
+    t("The signal formula is zero at 41.7% (two groups) and 12.5% (four)", () => Math.abs(E.signalKept(5 / 12, 6, 2)) < 1e-12 && Math.abs(E.signalKept(1 / 8, 6, 4)) < 1e-12);
+    const left = E.smoothing(d.G, d.X, 60), l2 = Math.abs(E.secondEigen(d.G).value);
+    t("No round of smoothing is slower than the second eigenvalue allows", () => left.every((z, k) => k === 0 || z <= l2 * left[k - 1] * (1 + 1e-9)));
+    t("After many rounds the rate equals that eigenvalue", () => { const r = left[60] / left[59]; return { ok: Math.abs(r - l2) < 1e-4, note: fmt(r, 6) + " against " + fmt(l2, 6) }; });
+    t("A graph in two pieces has a second eigenvalue of 1: that difference never fades", () => Math.abs(E.secondEigen(E.TRIANGLES).value - 1) < 1e-9);
+    t("With the plain mean, all vectors on a connected graph end up equal", () => {
+      let H = X; const P = E.propagation(d.G, "mean"); for (let k = 0; k < 250; k++) H = E.propagate(P, H); const r = E.toRows(H);
+      return r.every((q) => E.gap(q, r[0]) < 1e-9);
+    }, "250 rounds");
+    t("The counts of different graphs on 1 to 6 nodes are 1, 2, 4, 11, 34, 156", () => [1, 2, 3, 4, 5].map((n) => E.allGraphs(n).length).concat(SIX.length).join() === "1,2,4,11,34,156");
+    const ones = Array.from({ length: 6 }, () => [1]), outs = {}; for (const k of ["sum", "mean", "max"]) outs[k] = SIX.map((G) => E.readout(G, ones, k, 6, 8, 5).graph);
+    const groups = (list) => { const reps = []; for (const v of list) if (!reps.some((r) => E.gap(r, v) < 1e-9)) reps.push(v); return reps.length; };
+    t("A sum network separates two six-node graphs exactly when colour refinement does", () => {
+      let near = 0, far = Infinity;
+      for (let i = 0; i < SIX.length; i++) for (let j = 0; j < i; j++) { const g = E.gap(outs.sum[i], outs.sum[j]); if (SIXCOL[i] === SIXCOL[j]) near = Math.max(near, g); else far = Math.min(far, g); }
+      return { ok: near < 1e-12 && far > 1e-3, note: "12,090 pairs: twins differ by at most " + near.toExponential(1) + ", all others by at least " + far.toFixed(4) };
+    });
+    t("On equal starting vectors, mean and max only see how many nodes are isolated", () => {
+      const lonely = new Set(SIX.map((G) => G.nbr.filter((l) => !l.length).length)).size; return { ok: groups(outs.mean) === lonely && groups(outs.max) === lonely, note: lonely + " groups out of 156 graphs" };
+    });
+    t("Of 34 small piles, sum tells apart 34, mean 22 and max 7", () => { const c = E.pileCensus(3, 4); return c.piles === 34 && c.sum === 34 && c.mean === 22 && c.max === 7; });
+    t("With colours coded as 1, 2, 3 the sum drops to 12, below the mean's 13", () => { const c = E.pileCensus(3, 4, (k) => [k + 1]); return c.sum === 12 && c.mean === 13; });
+    t("Hexagon and two triangles are bit-identical for every aggregator and 20 random networks", () => ["sum", "mean", "max"].every((k) => { for (let s = 1; s <= 20; s++) { const a = E.readout(E.HEXAGON, ones, k, 5, 6, s).graph, b = E.readout(E.TRIANGLES, ones, k, 5, 6, s).graph; if (!a.every((z, i) => Object.is(z, b[i]))) return false; } return true; }));
+    t("With numbered nodes, 720 renamings give 60 hexagon answers and 10 triangle answers", () => {
+      const id = ones.map((_, i) => oneHot(i)), a = E.readoutsUnderRelabeling(E.HEXAGON, id, "sum"), b = E.readoutsUnderRelabeling(E.TRIANGLES, id, "sum");
+      return a.size === 60 && b.size === 10 && new Set([...a, ...b]).size === 70;
+    });
+    t("Averaged over all 64 mark patterns the walk score is 0 and 12", () => { const m = (G) => E.signWalks(G).reduce((s, z) => s + z, 0) / 64; return m(E.HEXAGON) === 0 && m(E.TRIANGLES) === 12; });
+    t("Bad edges are refused: self-loops, repeats, nodes that do not exist", () => [[[0, 0]], [[0, 1], [1, 0]], [[0, 7]]].every((edges) => { try { E.makeGraph(3, edges); return false; } catch (e) { return true; } }));
+  });
+}
+setTimeout(runChecks, 60);
+</script>
+</body>
+</html>

@@ -85,6 +85,7 @@ Every lesson is a single, self-contained HTML file with three tabs — 👁 **LO
 - [DeepLearningFromZero · Day 81 — Rotary position embeddings](https://dev48.in/dl/day81-rotary-embeddings.html) — `day81-rotary-embeddings.html`
 - [DeepLearningFromZero · Day 82 — Contrastive loss](https://dev48.in/dl/day82-contrastive-loss.html) — `day82-contrastive-loss.html`
 - [DeepLearningFromZero · Day 83 — Prefix Tuning (Soft Prompts)](https://dev48.in/dl/day83-prefix-tuning.html) — `day83-prefix-tuning.html`
+- [DeepLearningFromZero · Day 84 — Graph Neural Networks](https://dev48.in/dl/day84-graph-neural-networks.html) — `day84-graph-neural-networks.html`
 
 ---
 Part of **Zero to Hero** — build something real from scratch, every day: https://dev48v.infy.uk
