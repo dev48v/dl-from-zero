@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DLFromZero &middot; Day 85 &mdash; Adversarial Examples: 96% robust by attack, 53% in truth</title>
+<style>
+  :root { --ink:#0f172a; --sub:#475569; --line:#e2e8f0; --bg:#f8fafc; --accent:#be123c;
+          --one:#e8590c; --many:#257de0; --proof:#00a383; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Inter",system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1152px; margin:0 auto; padding:16px; }
+  @media (min-width:768px){ .wrap { padding:24px; } }
+  header { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  header .wrap { padding-top:14px; padding-bottom:14px; }
+  @media (max-width:640px){ header { position:static; } }
+  .kicker { font-size:12px; font-weight:800; letter-spacing:.16em; color:var(--accent); margin:0 0 6px; }
+  h1 { font-size:19px; line-height:1.45; font-weight:900; margin:0 0 12px; }
+  @media (min-width:768px){ h1 { font-size:22px; } }
+  h2 { font-size:22px; font-weight:900; margin:0 0 8px; }
+  h3 { font-size:19px; font-weight:800; margin:14px 0 8px; }
+  p { line-height:1.6; margin:0 0 12px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:600; padding:8px 20px; border:0; border-radius:8px; background:#f1f5f9; cursor:pointer; }
+  .tabs button.tab-active { background:#0f172a; color:#fff; }
+  .hidden { display:none; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.12); padding:20px; min-width:0; }
+  @media (max-width:640px){ .card { padding:16px; } }
+  .stack > * + * { margin-top:20px; }
+  .grid2 { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px){ .grid2 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .lbl { font-size:13px; font-weight:800; color:#334155; margin:0 0 6px; }
+  .big { font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; margin:0; line-height:1.2; }
+  .note { font-size:13px; color:#475569; margin:8px 0 0; line-height:1.55; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:11.5px; overflow-x:auto; line-height:1.4; margin:0; white-space:pre; }
+  code { background:#f1f5f9; padding:1px 4px; border-radius:4px; font-size:.92em; }
+  .tblwrap { overflow-x:auto; }
+  table.num { border-collapse:collapse; width:100%; min-width:520px; }
+  table.num td, table.num th { padding:4px 9px; font-variant-numeric:tabular-nums; }
+  table.num th { font-size:11.5px; color:#64748b; text-align:right; font-weight:700; }
+  table.num th:first-child, table.num td:first-child { text-align:left; }
+  table.num td { text-align:right; font-size:13px; border-top:1px solid var(--line); }
+  tr.here td { background:#f0fdfa; font-weight:700; }
+  tr.dim td { color:#94a3b8; }
+  .ok { color:#166534; font-weight:800; }
+  .warn { color:#991b1b; font-weight:800; }
+  #selftest div { display:grid; grid-template-columns:52px 1fr; gap:8px; font-size:12.5px; padding:3px 0; border-top:1px solid var(--line); align-items:start; }
+  #selftest div span.m { grid-column:2; font-size:11.5px; color:#64748b; }
+  .ctl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 12px; }
+  .ctl label { font-size:13px; font-weight:600; color:#334155; display:flex; gap:8px; align-items:center; }
+  .ctl input[type=range] { width:150px; accent-color:#0f172a; }
+  .ctl select { font:inherit; font-size:13px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; }
+  .b { font:inherit; font-size:13px; font-weight:600; padding:7px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--ink); cursor:pointer; }
+  .b[aria-pressed=true] { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .b:disabled { color:#94a3b8; cursor:default; }
+  button:focus-visible, select:focus-visible, input:focus-visible, svg [tabindex]:focus-visible { outline:3px solid #0f172a; outline-offset:2px; }
+  svg { display:block; width:100%; height:auto; }
+  svg text { font-family:inherit; }
+  .canvas { border:1px solid var(--line); border-radius:12px; background:#fcfdff; touch-action:manipulation; }
+  table.msg { border-collapse:collapse; width:100%; margin:0 0 10px; }
+  table.msg caption { text-align:left; font-size:13px; font-weight:800; padding:0 0 3px; }
+  table.msg th { font-size:11.5px; color:#64748b; font-weight:700; text-align:right; padding:2px 6px; }
+  table.msg td { font-size:13px; font-variant-numeric:tabular-nums; text-align:right; padding:3px 6px; border-top:1px solid var(--line); }
+  table.msg th:first-child, table.msg td:first-child { text-align:left; }
+  table.msg tr.sum td { font-weight:800; background:#eff6ff; }
+  .legend { display:flex; gap:6px 16px; flex-wrap:wrap; font-size:12.5px; color:#334155; margin:0 0 6px; }
+  .legend i { display:inline-block; width:16px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  .legend i.dot { width:11px; height:11px; border-radius:50%; }
+  .tiles { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); margin:0 0 14px; }
+  .tile { border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .tile p { margin:0; }
+  .tile .s { font-size:12.5px; color:#475569; line-height:1.45; }
+  .chart { position:relative; }
+  .tip { position:absolute; pointer-events:none; background:#0f172a; color:#fff; font-size:12px; line-height:1.5; padding:6px 9px; border-radius:8px; white-space:nowrap; z-index:5; display:none; }
+  .tip i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+  details summary { cursor:pointer; font-size:13px; font-weight:600; color:#334155; margin:10px 0 6px; }
+  .pairs { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); }
+  .pairs > div { border:1px solid var(--line); border-radius:12px; padding:8px; }
+  .pairs .two { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .synth { border-left:3px solid var(--accent); padding:2px 0 2px 12px; font-size:14px; color:#334155; }
+  .stepn { font-size:12px; font-weight:800; color:var(--accent); margin:0; }
+  footer { border-top:1px solid var(--line); margin-top:28px; padding:18px 0 40px; font-size:13px; color:#475569; }
+  .legend i.sq { width:12px; height:12px; border:2px solid; border-radius:2px; background:none; }
+  .legend svg.sw { display:inline-block; width:14px; height:14px; vertical-align:middle; margin-right:6px; }
+  .hb { display:grid; grid-template-columns:200px minmax(0,1fr) 58px; gap:10px; align-items:center; font-size:13.5px; padding:4px 0; }
+  .hb b { font-variant-numeric:tabular-nums; text-align:right; }
+  .hb .track { background:#f1f5f9; border-radius:4px; }
+  .hb .track div { height:16px; border-radius:4px; min-width:1px; }
+  @media (max-width:560px){ .hb { grid-template-columns:minmax(0,1fr) 58px; gap:2px 10px; } .hb .track { grid-column:1 / 3; grid-row:2; } }
+  .trip { display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr)); max-width:640px; }
+  .trip figure { margin:0; } .trip canvas { width:100%; aspect-ratio:1; image-rendering:pixelated; border-radius:8px; display:block; }
+  .trip figcaption { font-size:12.5px; color:#334155; margin-top:6px; line-height:1.4; }
+  .refs { margin:0; padding-left:20px; font-size:14px; line-height:1.6; } .refs a { color:#1d4ed8; }
+  table.msg td:nth-child(2), table.msg td:nth-child(3), table.msg th:nth-child(2), table.msg th:nth-child(3) { text-align:left; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">DLFROMZERO &middot; DAY 85</p>
+    <h1>Adversarial Examples: an attack that fails proves nothing. One layer times 10 lifts my toy network from <span data-claim="hMany">56%</span> to <span data-claim="hMask">96%</span> &ldquo;robust&rdquo;, and the truth is <span data-claim="hTruth">53%</span> both times</h1>
+    <div class="tabs">
+      <button id="tabLook" class="tab-active" onclick="showTab('look')">Look</button>
+      <button id="tabUnd" onclick="showTab('und')">Understand</button>
+      <button id="tabBuild" onclick="showTab('build')">Build</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section id="look" class="stack">
+  <div class="card">
+    <h2>Drag the point, change the budget</h2>
+    <p>
+      The background shows which class a small network gives to every spot. The box holds all the
+      places your point may be moved to. <b>Is there any spot in the box with the other colour?</b>
+      Five methods answer below, and they do not agree.
+    </p>
+    <p class="synth">
+      Toy setup, synthetic data: two interleaved half circles with noise, generated from a seed, and
+      a network with 105 numbers trained in your browser when the page loads. <span id="netNote">Training is starting.</span>
+    </p>
+    <div class="ctl" style="margin-top:12px">
+      <label>Network <select id="pgNet" disabled><option value="plain">normal training</option><option value="hard">trained against the attack</option><option value="x10">normal, last layer &times; 10</option></select></label>
+      <label>Budget <input type="range" id="pgEps" min="0" max="0.5" step="0.01" value="0.2" /><b id="pgEpsV">0.20</b></label>
+      <label>Proof works on <select id="pgTiles"><option value="1">the whole box</option><option value="2">2 &times; 2 tiles</option><option value="4">4 &times; 4 tiles</option><option value="8">8 &times; 8 tiles</option><option value="16">16 &times; 16 tiles</option></select></label>
+      <button class="b" id="pgSeed" disabled>New data, new network</button>
+    </div>
+    <div class="grid2">
+      <div>
+        <div class="legend">
+          <span><i class="sq" style="border-color:#0f172a"></i>budget</span>
+          <span><i class="sq" style="border-color:var(--proof)"></i>proven safe</span>
+          <span><svg class="sw" viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="1" width="12" height="12" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="3 2"/></svg>up to the nearest flip</span>
+          <span><i style="background:var(--one)"></i>one step</span>
+          <span><i style="background:var(--many)"></i>20 small steps</span>
+        </div>
+        <svg id="pg" class="canvas" viewBox="0 0 400 300" role="group" aria-label="Decision map with a movable point"></svg>
+        <div class="ctl" style="margin:10px 0 0">
+          <label><input type="checkbox" id="pgBends" /> show the flat pieces</label>
+          <label><input type="checkbox" id="pgDots" checked /> show the test points</label>
+        </div>
+      </div>
+      <div>
+        <div class="tblwrap"><table class="msg" id="pgTable"></table></div>
+        <div id="pgLine"></div>
+        <p id="pgSay" style="margin:10px 0 12px"></p>
+        <p class="lbl">Find me a test point where, at this budget,</p>
+        <div class="ctl">
+          <button class="b" data-find="missed" disabled>both attacks fail, but a flip exists</button>
+          <button class="b" data-find="bent" disabled>only the small steps find it</button>
+          <button class="b" data-find="unproven" disabled>it is safe, but the proof cannot tell</button>
+        </div>
+        <p class="note" id="pgFind"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Four answers for the same network</h2>
+    <p>
+      Now all 500 test points at once. For each budget I count the points that each method calls
+      robust, meaning the network is right and the method sees no flip inside the box. The dark
+      line is the truth. Attacks can only sit above it and proofs can only sit below it.
+    </p>
+    <div class="ctl">
+      <button class="b" data-cnet="plain" aria-pressed="true">Normal training</button>
+      <button class="b" data-cnet="hard" aria-pressed="false">Trained against the attack</button>
+      <label>Read off at budget <input type="range" id="cEps" min="0" max="20" value="8" /><b id="cEpsV"></b></label>
+    </div>
+    <div class="tiles" id="cTiles"></div>
+    <p class="lbl">Share of test points called robust, by budget</p>
+    <div id="cChart" class="chart"><p class="note">Waiting for the network.</p></div>
+    <p class="note" id="cNote"></p>
+    <details><summary>Show the numbers as a table</summary><div class="tblwrap"><table class="num" id="cTable"></table></div></details>
+  </div>
+
+  <div class="card">
+    <h2>The attack that stops working</h2>
+    <p>
+      I take the normally trained network and multiply its last layer by a constant. Every score
+      gets larger, no score changes sign, so every decision on the map stays where it was. The
+      network cannot have become safer. Watch what the attacks report, all at budget 0.2.
+    </p>
+    <div class="ctl" id="mCtl"></div>
+    <div id="mBars"></div>
+    <p class="note" id="mNote">Waiting for the network.</p>
+  </div>
+
+  <div class="card">
+    <h2>Many tiny pushes add up</h2>
+    <p>
+      Here is the classic explanation for why images are easy to fool, on data I generate. Every
+      &ldquo;image&rdquo; is pure noise of size 1 per pixel plus a very faint pattern, and the two
+      classes use opposite patterns. The classifier is the best one possible for this data. The
+      pattern gets fainter as pixels are added, so the task is equally easy at every size.
+    </p>
+    <div class="ctl">
+      <label>Pixels <input type="range" id="dN" min="0" max="5" value="5" /><b id="dNV"></b></label>
+      <label>Budget per pixel <input type="range" id="dE" min="0" max="0.5" step="0.01" value="0.2" /><b id="dEV"></b></label>
+      <button class="b" id="dNew">Another image</button>
+    </div>
+    <div class="trip">
+      <figure><canvas id="dA" width="28" height="28" role="img" aria-label="The original noise image"></canvas><figcaption id="dAc"></figcaption></figure>
+      <figure><canvas id="dB" width="28" height="28" role="img" aria-label="The change, on the same grey scale"></canvas><figcaption id="dBc"></figcaption></figure>
+      <figure><canvas id="dC" width="28" height="28" role="img" aria-label="The changed image"></canvas><figcaption id="dCc"></figcaption></figure>
+    </div>
+    <div class="tiles" id="dTiles" style="margin-top:14px"></div>
+    <p class="lbl">Accuracy after the worst change, by budget per pixel (exact formula)</p>
+    <div id="dChart" class="chart"></div>
+    <p class="note" id="dNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Training against the attack, and what it costs</h2>
+    <p>
+      Adversarial training moves every training point to a bad spot inside its own box before each
+      update. The chart shows 20 synthetic datasets (seeds 1 to 20) for each training budget. The
+      robust accuracies here are the exact ones, not what an attack reports.
+    </p>
+    <div id="aChart" class="chart"></div>
+    <p class="note" id="aNote"></p>
+    <div class="ctl" style="margin-top:12px">
+      <label>Training budget <select id="aPick"></select></label>
+      <button class="b" id="aRun">Re-train these 20 networks in my browser</button>
+      <span class="note" id="aRunNote" style="margin:0"></span>
+    </div>
+    <details><summary>Show the numbers as a table</summary><div class="tblwrap"><table class="num" id="aTable"></table></div></details>
+    <div class="grid2" style="margin-top:16px">
+      <div><p class="lbl">Normal training</p><svg id="mapA" class="canvas" viewBox="0 0 400 300" role="img" aria-label="Decision map after normal training"></svg></div>
+      <div><p class="lbl">Trained against budget 0.2</p><svg id="mapB" class="canvas" viewBox="0 0 400 300" role="img" aria-label="Decision map after adversarial training"></svg></div>
+    </div>
+    <p class="note" id="mapNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Self-check</h2>
+    <p class="note" style="margin:0 0 10px">Running in your browser now, against the same engine as the panels above.</p>
+    <div id="selftest"><p class="note">Checks are running.</p></div>
+  </div>
+</section>
+
+<section id="und" class="stack hidden">
+  <div class="card">
+    <h2>Same network, very different robustness numbers</h2>
+    <p>
+      Eleven ideas, in the order I needed them. The networks are toys with two inputs, and the data
+      is synthetic (seed 1 unless I say otherwise). I chose two inputs for one reason: the true
+      answer can be computed, so every shortcut can be compared with it. The numbers in the text
+      are checked against the engine on this page.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 1 of 11</p>
+    <h3>The question is about a box, not a point</h3>
+    <p>
+      Normal accuracy asks whether the network is right at a point. Robustness asks whether it is
+      right at that point and everywhere close to it. &ldquo;Close&rdquo; needs a rule, and the
+      common one is a <b>budget</b> eps: every input number may change by at most eps, all of them
+      at the same time. With two inputs the allowed spots form a square around the point, and with
+      more inputs a box. An <b>adversarial example</b> is a spot in that box where the network
+      gives the wrong class. The <b>robust accuracy</b> at eps is the share of test points that
+      are right and have no such spot in their box.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 2 of 11</p>
+    <h3>The gradient, but for the input</h3>
+    <p>
+      Training asks how the loss changes when a weight changes, and backpropagation answers for all
+      weights at once. Let the same calculation run one layer further back and it answers a
+      different question: how does the loss change when the <i>input</i> changes? The weights stay
+      frozen. The result has one number per input, and its sign says which way to push that input
+      to make things worse. The table shows it for one test point, next to the slow method that
+      simply nudges each input up and down and looks at the score. This point belongs to the class
+      with positive scores, so pushing the score down is what makes things worse.
+    </p>
+    <div class="tblwrap"><table class="num" id="tGrad"></table></div>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 3 of 11</p>
+    <h3>For a linear model one step is the whole story</h3>
+    <p>
+      Take a score that is just w&middot;x + b. If input i may move by eps, the most it can take
+      off the score is eps &middot; |w<sub>i</sub>|, by moving against the sign of its weight. The
+      inputs do not get in each other's way, so the worst case is all of them doing that at once,
+      which costs eps times the sum of the |w<sub>i</sub>|. That single move is the
+      <b>fast gradient sign</b> step, and for a linear model it is exactly the worst spot in the
+      box. Turned around, it gives the distance to the nearest flip in one division:
+    </p>
+    <pre>distance to a flip  =  |w &middot; x + b|  /  ( |w1| + |w2| + ... + |wd| )</pre>
+    <p style="margin-top:12px">
+      A box with d inputs has 2<sup>d</sup> corners, and a linear score is always lowest in one of
+      them. For small d I can try them all and compare.
+    </p>
+    <div class="tblwrap"><table class="num" id="tLinear"></table></div>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 4 of 11</p>
+    <h3>Why a change nobody can see is enough</h3>
+    <p>
+      The cost eps &middot; (|w<sub>1</sub>| + ... + |w<sub>d</sub>|) grows with every input you
+      add, while eps stays the same. That is the explanation Goodfellow, Shlens and Szegedy gave in
+      2014, and the noise images in the Look tab reproduce it. With 784 pixels the best possible classifier
+      is right <b data-claim="dClean">99.9%</b> of the time. Move every pixel by <b data-claim="dHalf">0.107</b>, about a tenth of the noise that is
+      already there, and it is down to a coin flip. At 0.2 it is right <b data-claim="dWorst">0.5%</b> of the time. Moving
+      every pixel by the same 0.2 in a <i>random</i> direction leaves it at <b data-claim="dRandom">99.8%</b>, because random
+      pushes cancel each other and aimed pushes do not. With a single pixel the aimed 0.2 also does
+      almost nothing: <b data-claim="dOne">99.7%</b>.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 5 of 11</p>
+    <h3>A network has bends, so one step is only a guess</h3>
+    <p>
+      A ReLU network is linear only until some unit switches on or off. The gradient describes the
+      slope where you stand, and one big step may land far past the next bend. The repair is to
+      take <b>small steps</b>, read the gradient again after each one, and pull the point back
+      whenever it leaves the box. This is called projected gradient descent, or PGD, and I use 20
+      steps of a quarter of the budget. At budget 0.2 the one-step attack leaves <b data-claim="one">60.6%</b> of the points standing,
+      and the small steps leave <b data-claim="many">56.0%</b>. The gap grows with the box: at 0.5 the
+      single step still leaves <b data-claim="oneBig">23.4%</b>, while the true number is <b data-claim="exactBig">0.0%</b>. On <b data-claim="comeback">5</b> of
+      the 500 points it even works at one budget and fails at a larger one, which no real measure of
+      safety could do.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 6 of 11</p>
+    <h3>A failed attack is not a safe network</h3>
+    <p>
+      When an attack finds a flip, that is a proof: here is the spot, check it yourself. When it
+      finds nothing, you have learned that this attack, with these settings, found nothing. After
+      20 small steps <b data-claim="survive">280</b> points are still standing at budget 0.2, and <b data-claim="missed">16</b> of those have a flip
+      in their box all the same. Five more tries from random starting spots bring the number from
+      <b data-claim="many">56.0%</b> down to <b data-claim="restarts">53.2%</b>, and the truth is <b data-claim="exact">52.8%</b>. So the honest name for an attack result is an
+      <b>upper bound</b> on robust accuracy. Each better attack can lower it, and you never know
+      from the attack alone how far it still has to fall.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 7 of 11</p>
+    <h3>A proof comes from the other side</h3>
+    <p>
+      Instead of trying spots, push the entire box through the network. Each layer keeps a lowest
+      and a highest possible value per unit, and passes both on. At the end you get a range that
+      the score cannot leave. If the whole range has the right sign, no spot in the box can flip,
+      whether anybody tries it or not. This is <b>interval bound propagation</b>. Its weakness is
+      that it forgets that two units depend on the same input, so the range comes out too wide. At
+      budget 0.2 it proves <b data-claim="proof">10.0%</b> of the points, although <b data-claim="exact">52.8%</b> are safe. Cutting each box into 16 by 16
+      tiles and proving every tile raises that to <b data-claim="proof16">47.4%</b>. It takes <b data-claim="tiles">256</b> times the work, and with d inputs the
+      same cut would need 16<sup>d</sup> tiles.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 8 of 11</p>
+    <h3>With two inputs the truth can be computed</h3>
+    <p>
+      Each ReLU unit splits the plane along a line, and between those lines the network is flat.
+      So I cut a big square along every line, layer by layer, and get a list of polygons with one
+      plain formula each. My normally trained network has <b data-claim="pieces">121</b> of them in the square from &minus;4 to 4. In each polygon the border between
+      the classes is a straight segment, and the nearest flip is the closest spot on any of those
+      segments, measured by the larger of the two coordinate changes. The table shows why nobody
+      does this for real networks. The number of pieces climbs quickly even with two inputs, and
+      Katz and others showed in 2017 that checking such properties of ReLU networks is NP-complete.
+    </p>
+    <div class="tblwrap"><table class="num" id="tPieces"></table></div>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 9 of 11</p>
+    <h3>The false comfort of a vanished gradient</h3>
+    <p>
+      The slope of the training loss contains the factor 1 &minus; p, where p is the probability
+      the network gives to the right class. My numbers have 64 bits, and once the score
+      for the right class passes about <b data-claim="m64">36.7</b>, p is rounded to exactly 1 and the factor is exactly 0. With 32-bit numbers, the usual
+      choice in deep learning, it already happens at about <b data-claim="m32">16.6</b>. Multiply the last layer by 10 and the gradient
+      is exactly zero for <b data-claim="zero10">481</b> of the 500 points. The attack stands still, and robust accuracy &ldquo;rises&rdquo;
+      from <b data-claim="many">56.0%</b> to <b data-claim="many10">96.2%</b> for the small steps, and from <b data-claim="one">60.6%</b> to <b data-claim="one10">96.4%</b> for the single step. The decisions
+      are the same and so is the truth: <b data-claim="exact">52.8%</b>. Follow the score instead of the loss, and the
+      same 20 steps are back at <b data-claim="score10">56.0%</b>.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 10 of 11</p>
+    <h3>Training against the attack works, and I expected a different price</h3>
+    <p>
+      Adversarial training puts the attack inside the training loop: first move each point to a bad
+      spot in its box, then update the weights as if that were the data. I expected clean accuracy
+      to suffer from the start. It did not. Over 20 datasets, training against budget 0.1 leaves clean
+      accuracy at <b data-claim="clean10">99.3%</b> against <b data-claim="clean0">99.4%</b> without it, about one standard error, so I cannot tell it from no change. It lifts the exact
+      robust accuracy at 0.1 from <b data-claim="ex1at0">89.7%</b> to <b data-claim="ex1at10">93.4%</b>. The bill arrives with budget 0.2: robust accuracy at 0.2
+      goes from <b data-claim="ex2at0">47.9%</b> to <b data-claim="ex2at20">79.1%</b>, and clean accuracy falls from <b data-claim="clean0">99.4%</b> to <b data-claim="clean20">92.7%</b>. Protection against
+      the smaller budget 0.1 gets worse as well, from <b data-claim="ex1at0">89.7%</b> to <b data-claim="ex1at20">86.5%</b>.
+    </p>
+    <p>
+      Part of this is not the training's fault. If two points of opposite classes lie closer than
+      2 &middot; eps, their boxes overlap, and no classifier of any kind can keep both safe. Pairing up such
+      points gives a ceiling for robust accuracy on the test set: <b data-claim="ceil1">96.7%</b> at budget 0.1, but only <b data-claim="ceil2">82.4%</b> at 0.2. The
+      trained networks get within about <b data-claim="gapCeil">three</b> points of it. The ceiling limits robust accuracy
+      only, but the clean accuracy is lost in the same contested zone. The 20 networks trained against 0.2 get
+      <b data-claim="wrong20">735</b> test points wrong in total, and all <b data-claim="wrongNear">735</b> have a training point of the other class
+      within 0.4. Of all test points, <b data-claim="nearAll">72.5%</b> do.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 11 of 11</p>
+    <h3>How I would read a robustness number</h3>
+    <p>
+      First ask which side it comes from: an attack gives an upper bound, a proof gives a lower
+      bound, and a single number without that label says little. Then ask what budget and what kind
+      of change were allowed, because nothing here protects against a rotation or a sticker. Then
+      look for an alarm. If blind guessing finds more flips than the gradient attack, the gradient
+      is probably broken: on the network times 10, 100 random spots per point leave <b data-claim="blind10">65.8%</b> standing where
+      the 20 gradient steps leave <b data-claim="many10">96.2%</b>. Athalye, Carlini and Wagner list this and similar signs. It is a hint
+      and not a verdict. On my adversarially trained network nothing is masked, and blind guesses
+      still come out slightly ahead, <b data-claim="blindHard">77.4%</b> against <b data-claim="manyHard">78.4%</b>, because two inputs are easy to search blindly.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>What this page does not cover</h2>
+    <p>
+      Real images or real models: every network here has two inputs and 105 numbers, or is a single
+      linear layer. It also leaves out other ways to measure &ldquo;close&rdquo; (straight-line distance, few
+      pixels, rotations), attacks that only see the output, attacks that carry over from one network
+      to another, tighter proof methods than intervals, and training for provable robustness. The
+      percentages describe one synthetic problem and are not benchmark results.
+    </p>
+    <h3>References</h3>
+    <ul class="refs">
+      <li>Goodfellow, Shlens, Szegedy (2014), <a href="https://arxiv.org/abs/1412.6572">Explaining and Harnessing Adversarial Examples</a>: the fast gradient sign step, exact for logistic regression, and the many-inputs argument.</li>
+      <li>Madry, Makelov, Schmidt, Tsipras, Vladu (2017), <a href="https://arxiv.org/abs/1706.06083">Towards Deep Learning Models Resistant to Adversarial Attacks</a>: projected gradient descent as the attack, and training against it.</li>
+      <li>Athalye, Carlini, Wagner (2018), <a href="https://arxiv.org/abs/1802.00420">Obfuscated Gradients Give a False Sense of Security</a>: masked gradients and the warning signs.</li>
+      <li>Gowal and others (2018), <a href="https://arxiv.org/abs/1810.12715">On the Effectiveness of Interval Bound Propagation for Training Verifiably Robust Models</a>: interval bounds, loose on ordinary networks.</li>
+      <li>Katz, Barrett, Dill, Julian, Kochenderfer (2017), <a href="https://arxiv.org/abs/1702.01135">Reluplex: An Efficient SMT Solver for Verifying Deep Neural Networks</a>: exact checking and its NP-completeness.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="build" class="stack hidden">
+  <div class="card">
+    <h2>Build it, one function at a time</h2>
+    <p>
+      Nine steps in plain JavaScript, no libraries. Each box prints the source of the function that
+      this page is running, so what you read is what produced the numbers.
+    </p>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 1 of 9</p>
+    <h3>Forward, then back to the input</h3>
+    <p>
+      The forward pass keeps every value from before the ReLU, because the backward pass needs to
+      know which units were on. The backward pass starts with 1 at the score and multiplies by the
+      weights on the way down, skipping the units that were off. It does not stop at the first
+      layer's weights. It takes one more step and ends with one number per input.
+    </p>
+    <pre id="code1"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 2 of 9</p>
+    <h3>From the score to the loss, and a slow check</h3>
+    <p>
+      The loss gradient is the score gradient times one factor, and that factor is where the
+      trouble in step 9 of the Understand tab lives. The second function gets the score gradient
+      without any backpropagation. It costs two forward passes per input, so it is useless for an
+      image and very useful as a test.
+    </p>
+    <pre id="code2"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 3 of 9</p>
+    <h3>The linear case, closed form against brute force</h3>
+    <p>
+      <code>linearCase</code> returns the distance to a flip, the worst score in the box, and the
+      spot that reaches it. <code>worstCorner</code> tries all 2<sup>d</sup> corners. They share no
+      idea, so when they agree I trust both.
+    </p>
+    <pre id="code3"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 4 of 9</p>
+    <h3>One step, then many small ones</h3>
+    <p>
+      Both attacks use only the sign of the gradient, so every step has the same size however
+      small the gradient is. <code>Math.sign(0)</code> is 0, though, and that is how a vanished
+      gradient stops them. The <code>clamp</code> in the second function is the projection: it pulls
+      each input back into its own range. Any flip on the way counts, not only the last spot.
+    </p>
+    <pre id="code4"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 5 of 9</p>
+    <h3>Push a whole box through the network</h3>
+    <p>
+      A box is a centre and a radius per number. A linear layer moves the centre like any other
+      point, and the radius grows with the <i>absolute</i> weights, because the worst case may use
+      either sign. ReLU cuts both ends at zero. The result can be too wide but never too narrow.
+    </p>
+    <pre id="code5"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 6 of 9</p>
+    <h3>Cut the box into tiles, and find the proven distance</h3>
+    <p>
+      Small boxes lose less, so proving many tiles beats proving one big box. The second function
+      halves its way to the largest budget it can prove. It only ever raises <code>lo</code> to a
+      budget that was proven, so the answer is safe even though the search is approximate.
+    </p>
+    <pre id="code6"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 7 of 9</p>
+    <h3>List every flat piece</h3>
+    <p>
+      Start with one big square and the two coordinates as formulas. For each unit, write its value
+      as a x + b y + c, split every polygon along the line where that is zero, and note the unit as
+      on or off. After the last hidden layer each polygon has one formula for the score. The clipping
+      function is the only geometry needed.
+    </p>
+    <pre id="code7"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 8 of 9</p>
+    <h3>Measure the distance to the nearest flip</h3>
+    <p>
+      Along a segment, &ldquo;the larger of the two coordinate changes&rdquo; is made of straight
+      parts. It can only be lowest at an end, where one change is zero, or where both are equal in
+      size. That leaves six candidates per segment and no search. <code>exactRadii</code> does this
+      for a whole test set.
+    </p>
+    <pre id="code8"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 9 of 9</p>
+    <h3>Train against the attack, and compute the ceiling</h3>
+    <p>
+      The only difference from ordinary training is the line that swaps the point for
+      <code>worstSpot</code>. That function follows the score, not the loss, so it cannot be masked.
+      <code>ceiling</code> pairs up points of opposite classes whose boxes touch. Each pair costs at
+      least one point, whatever the classifier.
+    </p>
+    <pre id="code9"></pre>
+  </div>
+</section>
+
+<footer>
+  <p style="margin:0">
+    DLFromZero &middot; Day 85 &middot; Adversarial Examples. Toy networks, synthetic data, fixed
+    seeds, every number recomputed by the code on this page.
+  </p>
+</footer>
+</div>
+
+<script>
+// ===== ENGINE:BEGIN =====
+// ======================================================================
+// ADVERSARIAL EXAMPLES from zero. Pure logic: no page access, no clock,
+// and every random number comes from a seed.
+//
+// A network f(x) returns one score. Above 0 means class +1, below 0 means
+// class -1. The question for one point x with true label y is:
+//
+//   can any x' with |x'_i - x_i| <= eps for every i make y f(x') <= 0 ?
+//
+//   attack   tries some x'. Finding one proves "yes". Failing proves nothing.
+//   bound    limits f over the whole box. If it stays positive, that proves
+//            "no". If it does not, that proves nothing either.
+//   exact    a ReLU network is flat pieces glued together, so with two
+//            inputs all pieces can be listed and the nearest flip measured.
+// ======================================================================
+const ENGINE = (() => {
+
+  // ------------------------------------------------------------ randomness
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function gauss(rnd) {
+    const u = Math.max(rnd(), 1e-12), v = rnd();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  // ------------------------------------------------- the synthetic dataset
+  // Two interleaved half circles ("moons") with gaussian noise, scaled to fit
+  // roughly inside [-1, 1] x [-1, 1]. Labels alternate +1, -1.
+  function moons(n, noise, seed) {
+    const rnd = rng(seed), X = [], y = [];
+    for (let i = 0; i < n; i++) {
+      const up = i % 2 === 0, a = Math.PI * rnd();
+      const px = up ? Math.cos(a) : 1 - Math.cos(a), py = up ? Math.sin(a) : 0.5 - Math.sin(a);
+      X.push([(px - 0.5) / 1.5 + noise * gauss(rnd), (py - 0.25) / 1.5 + noise * gauss(rnd)]);
+      y.push(up ? 1 : -1);
+    }
+    return { X, y };
+  }
+
+  // ------------------------------------------------------------ the network
+  // sizes = [2, 8, 8, 1]. W[l] is row-major: row j holds the weights INTO
+  // unit j of the next layer. ReLU everywhere except on the final score.
+  function initNet(sizes, seed) {
+    const rnd = rng(seed), W = [], b = [];
+    for (let l = 0; l + 1 < sizes.length; l++) {
+      const inn = sizes[l], out = sizes[l + 1], w = new Float64Array(inn * out), s = Math.sqrt(2 / inn);
+      for (let i = 0; i < w.length; i++) w[i] = s * gauss(rnd);
+      const c = new Float64Array(out); for (let j = 0; j < out; j++) c[j] = l + 2 < sizes.length ? 0.5 * gauss(rnd) : 0;
+      W.push(w); b.push(c);
+    }
+    return { sizes: sizes.slice(), W, b };
+  }
+  const paramCount = (net) => net.W.reduce((s, w, l) => s + w.length + net.b[l].length, 0);
+
+  // Returns z[l], the values of layer l before the ReLU, and the score.
+  function forward(net, x) {
+    let h = x; const z = [];
+    for (let l = 0; l < net.W.length; l++) {
+      const inn = net.sizes[l], out = net.sizes[l + 1], w = net.W[l], c = net.b[l], a = new Array(out);
+      for (let j = 0; j < out; j++) { let s = c[j]; for (let i = 0; i < inn; i++) s += w[j * inn + i] * h[i]; a[j] = s; }
+      z.push(a);
+      if (l + 1 < net.W.length) { h = new Array(out); for (let j = 0; j < out; j++) h[j] = a[j] > 0 ? a[j] : 0; }
+    }
+    return { z, f: z[z.length - 1][0] };
+  }
+  const score = (net, x) => forward(net, x).f;
+
+  // Walk back from the score to the input. The weights stay put; the answer
+  // says how the score moves when the INPUT moves.
+  function inputGradient(net, x) {
+    const { z, f } = forward(net, x); let g = [1];
+    for (let l = net.W.length - 1; l >= 0; l--) {
+      const inn = net.sizes[l], out = net.sizes[l + 1], w = net.W[l], up = new Array(inn).fill(0);
+      for (let j = 0; j < out; j++) {
+        if (l + 1 < net.W.length && !(z[l][j] > 0)) continue;   // this unit is off
+        for (let i = 0; i < inn; i++) up[i] += g[j] * w[j * inn + i];
+      }
+      g = up;
+    }
+    return { f, g };
+  }
+
+  // Training loss log(1 + exp(-y f)). Its slope is (p - 1) y, where p is the
+  // probability the network gives to the TRUE class.
+  function trueProb(f, y) { return 1 / (1 + Math.exp(-y * f)); }
+  function lossGradient(net, x, y) {
+    const { f, g } = inputGradient(net, x), k = (trueProb(f, y) - 1) * y;
+    return { f, g: g.map((v) => k * v) };
+  }
+
+  // The slow way to the same numbers: nudge each input up and down.
+  function numericInputGradient(net, x, h) {
+    return x.map((v, i) => {
+      const up = x.slice(), down = x.slice(); up[i] = v + h; down[i] = v - h;
+      return (score(net, up) - score(net, down)) / (2 * h);
+    });
+  }
+
+  // ------------------------------------------------------ the linear case
+  // score = w.x + b. Moving every input by eps against the sign of its weight
+  // costs exactly eps * (|w1| + |w2| + ...), and no other move costs more.
+  function linearCase(w, b, x, y, eps) {
+    let s = b, size = 0; for (let i = 0; i < w.length; i++) { s += w[i] * x[i]; size += Math.abs(w[i]); }
+    return { score: s, size, margin: Math.abs(s) / size, worst: y * s - eps * size, at: x.map((v, i) => v - eps * y * Math.sign(w[i])) };
+  }
+  // Brute force for few inputs: a linear score is lowest in a corner of the box.
+  function worstCorner(w, b, x, y, eps) {
+    let low = Infinity;
+    for (let m = 0; m < 1 << w.length; m++) {
+      let s = b; for (let i = 0; i < w.length; i++) s += w[i] * (x[i] + (m & (1 << i) ? eps : -eps));
+      low = Math.min(low, y * s);
+    }
+    return low;
+  }
+  // Synthetic data with d inputs: x = y (mu / sqrt d) p + noise, where p is a
+  // pattern of +1 and -1 and the noise has size 1 per input. The best possible
+  // classifier is sign(p.x), right with probability Phi(mu) whatever d is.
+  // Returns p.x y / sqrt(d) per point, and what a random +-1 shift adds to it.
+  function crowd(d, n, mu, seed) {
+    const rnd = rng(seed), clean = new Float64Array(n), shift = new Float64Array(n), root = Math.sqrt(d);
+    for (let k = 0; k < n; k++) {
+      let s = 0, t = 0; for (let i = 0; i < d; i++) { s += gauss(rnd); t += rnd() < 0.5 ? 1 : -1; }
+      clean[k] = mu + s / root; shift[k] = t / root;
+    }
+    return { clean, shift, root };
+  }
+  function normalCdf(z) {
+    if (z < -8) return 0; if (z > 8) return 1;
+    let s = z, t = z; for (let i = 3; i < 400; i += 2) { t *= z * z / i; s += t; }
+    return 0.5 + s * Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI);
+  }
+
+  // --------------------------------------------------------------- attacks
+  function flips(net, x, y) { return y * score(net, x) <= 0; }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  // One full-size step along the sign of the gradient.
+  function oneStep(net, x, y, eps, aim) {
+    const g = direction(net, x, y, aim), to = x.map((v, i) => v + eps * Math.sign(g[i]));
+    return { path: [x.slice(), to], hit: flips(net, to, y) ? to : null };
+  }
+  // Which way is worse? "loss" follows the training loss, "score" pushes the
+  // score itself towards the wrong side and cannot saturate.
+  function direction(net, x, y, aim) {
+    return aim === "score" ? inputGradient(net, x).g.map((v) => -y * v) : lossGradient(net, x, y).g;
+  }
+  // Many small steps, each one pulled back into the box around x.
+  function manySteps(net, x, y, eps, opts) {
+    const o = Object.assign({ steps: 20, step: eps / 4, aim: "loss", start: null }, opts || {});
+    let at = (o.start || x).slice(); const path = [at];
+    for (let k = 0; ; k++) {
+      if (flips(net, at, y)) return { path, hit: at };
+      if (k === o.steps) return { path, hit: null };
+      const g = direction(net, at, y, o.aim);
+      at = at.map((v, i) => clamp(v + o.step * Math.sign(g[i]), x[i] - eps, x[i] + eps));
+      path.push(at);
+    }
+  }
+
+  // No gradient at all: guess points in the box. Weak, but nothing can hide
+  // from it, which makes it a good alarm for a broken gradient attack.
+  function blindSearch(net, x, y, eps, tries, rnd) {
+    for (let k = 0; k < tries; k++) {
+      const at = x.map((v) => v + eps * (2 * rnd() - 1));
+      if (flips(net, at, y)) return { hit: at, tried: k + 1 };
+    }
+    return { hit: null, tried: tries };
+  }
+
+  // -------------------------------------------------------- interval bounds
+  // Push a whole box through the network. Each layer keeps a centre and a
+  // radius per unit; the radius grows with |weights|.
+  function scoreRange(net, x, eps) {
+    let mid = x, rad = x.map(() => eps);
+    for (let l = 0; l < net.W.length; l++) {
+      const inn = net.sizes[l], out = net.sizes[l + 1], w = net.W[l], c = net.b[l], m = new Array(out), r = new Array(out);
+      for (let j = 0; j < out; j++) {
+        let s = c[j], t = 0;
+        for (let i = 0; i < inn; i++) { const v = w[j * inn + i]; s += v * mid[i]; t += Math.abs(v) * rad[i]; }
+        m[j] = s; r[j] = t;
+      }
+      if (l + 1 === net.W.length) return [m[0] - r[0], m[0] + r[0]];
+      mid = new Array(out); rad = new Array(out);
+      for (let j = 0; j < out; j++) {
+        const lo = Math.max(0, m[j] - r[j]), hi = Math.max(0, m[j] + r[j]);
+        mid[j] = (hi + lo) / 2; rad[j] = (hi - lo) / 2;
+      }
+    }
+  }
+  // Same bound, but cut the box into k x k tiles first and keep the worst.
+  function worstScore(net, x, y, eps, k) {
+    let worst = Infinity; const half = eps / k;
+    for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) {
+      const tile = [x[0] - eps + (2 * i + 1) * half, x[1] - eps + (2 * j + 1) * half], r = scoreRange(net, tile, half);
+      worst = Math.min(worst, y > 0 ? r[0] : -r[1]);
+    }
+    return worst;                                  // a lower bound on y f in the box
+  }
+  const proves = (net, x, y, eps, k) => worstScore(net, x, y, eps, k || 1) > 0;
+  // The largest budget the bound can prove, by halving. `lo` is always proven.
+  function provenRadius(net, x, y, k, top) {
+    if (!proves(net, x, y, 0, 1)) return 0;
+    let lo = 0, hi = top || 2;
+    for (let it = 0; it < 40; it++) { const m = (lo + hi) / 2; if (proves(net, x, y, m, k || 1)) lo = m; else hi = m; }
+    return lo;
+  }
+
+  // ------------------------------------------------- exact answer, 2 inputs
+  // Keep the part of a convex polygon where a x + b y + c >= 0.
+  function clip(poly, a, b, c) {
+    const out = [], n = poly.length, v = poly.map((p) => a * p[0] + b * p[1] + c);
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      if (v[i] >= 0) out.push(poly[i]);
+      if ((v[i] > 0 && v[j] < 0) || (v[i] < 0 && v[j] > 0)) {
+        const t = v[i] / (v[i] - v[j]);
+        out.push([poly[i][0] + t * (poly[j][0] - poly[i][0]), poly[i][1] + t * (poly[j][1] - poly[i][1])]);
+      }
+    }
+    return out;
+  }
+  function area(poly) {
+    let s = 0; for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; s += p[0] * q[1] - q[0] * p[1]; }
+    return Math.abs(s) / 2;
+  }
+  // Every flat piece of the network inside the square [-size, size]^2. On one
+  // piece all ReLUs are fixed, so the score is exactly a x + b y + c.
+  function pieces(net, size) {
+    let list = [{ poly: [[-size, -size], [size, -size], [size, size], [-size, size]], maps: [[1, 0, 0], [0, 1, 0]] }];
+    for (let l = 0; l < net.W.length; l++) {
+      const inn = net.sizes[l], out = net.sizes[l + 1], w = net.W[l], last = l + 1 === net.W.length;
+      const lines = (cell) => Array.from({ length: out }, (_, j) => {
+        const m = [0, 0, net.b[l][j]];
+        for (let i = 0; i < inn; i++) for (let k = 0; k < 3; k++) m[k] += w[j * inn + i] * cell.maps[i][k];
+        return m;
+      });
+      const next = [];
+      for (const cell of list) {
+        const pre = lines(cell);
+        if (last) { next.push({ poly: cell.poly, plane: pre[0] }); continue; }
+        let parts = [{ poly: cell.poly, maps: [] }];
+        for (const m of pre) {
+          const split = [];
+          for (const p of parts) {
+            const on = clip(p.poly, m[0], m[1], m[2]), off = clip(p.poly, -m[0], -m[1], -m[2]);
+            if (on.length > 2 && area(on) > 1e-16) split.push({ poly: on, maps: p.maps.concat([m]) });
+            if (off.length > 2 && area(off) > 1e-16) split.push({ poly: off, maps: p.maps.concat([[0, 0, 0]]) });
+          }
+          parts = split;
+        }
+        next.push(...parts);
+      }
+      list = next;
+    }
+    return list;
+  }
+  // Where the score is exactly 0: one straight segment per piece it crosses.
+  function boundary(cells) {
+    const segs = [];
+    for (const { poly, plane } of cells) {
+      const v = poly.map((p) => plane[0] * p[0] + plane[1] * p[1] + plane[2]), cut = [];
+      for (let i = 0; i < poly.length; i++) {
+        const j = (i + 1) % poly.length;
+        if ((v[i] > 0) === (v[j] > 0)) continue;
+        const t = v[i] / (v[i] - v[j]);
+        cut.push([poly[i][0] + t * (poly[j][0] - poly[i][0]), poly[i][1] + t * (poly[j][1] - poly[i][1])]);
+      }
+      if (cut.length === 2) segs.push(cut);
+    }
+    return segs;
+  }
+  // Closest point of a segment when distance means "largest coordinate change".
+  // That distance is linear between a few breakpoints, so try those.
+  function nearestOnSegment(x, p, q) {
+    const a = p[0] - x[0], b = p[1] - x[1], u = q[0] - p[0], v = q[1] - p[1];
+    let best = null;
+    for (const t of [0, 1, -a / u, -b / v, (b - a) / (u - v), -(a + b) / (u + v)]) {
+      if (!(t >= 0 && t <= 1)) continue;
+      const d = Math.max(Math.abs(a + t * u), Math.abs(b + t * v));
+      if (!best || d < best.r) best = { r: d, at: [p[0] + t * u, p[1] + t * v] };
+    }
+    return best;
+  }
+  function nearestFlip(segs, x) {
+    let best = { r: Infinity, at: null };
+    for (const [p, q] of segs) { const n = nearestOnSegment(x, p, q); if (n.r < best.r) best = n; }
+    return best;
+  }
+
+  // -------------------------------------------------------------- training
+  // Full-batch Adam on log(1 + exp(-y f)). With epsTrain > 0 every point is
+  // first moved to a bad spot inside its own box, by the many-step attack.
+  // A generator, so that a page can pause between steps.
+  function* trainSteps(data, opts) {
+    const o = Object.assign({ sizes: [2, 8, 8, 1], seed: 1, steps: 300, lr: 0.02, epsTrain: 0, inner: 5 }, opts || {});
+    const net = initNet(o.sizes, o.seed), L = net.W.length, n = data.X.length;
+    const zeros = () => net.W.map((w) => new Float64Array(w.length)).concat(net.b.map((c) => new Float64Array(c.length)));
+    const theta = net.W.concat(net.b), m1 = zeros(), m2 = zeros();
+    for (let step = 1; step <= o.steps; step++) {
+      const grad = zeros(); let loss = 0;
+      for (let k = 0; k < n; k++) {
+        const y = data.y[k];
+        const x = o.epsTrain > 0 ? worstSpot(net, data.X[k], y, o.epsTrain, o.inner) : data.X[k];
+        loss += addWeightGradient(net, x, y, grad, L) / n;
+      }
+      const lr = o.lr * (step > 0.75 * o.steps ? 0.2 : 1);
+      const c1 = 1 - Math.pow(0.9, step), c2 = 1 - Math.pow(0.999, step);
+      for (let t = 0; t < theta.length; t++) for (let i = 0; i < theta[t].length; i++) {
+        const g = grad[t][i] / n;
+        m1[t][i] = 0.9 * m1[t][i] + 0.1 * g; m2[t][i] = 0.999 * m2[t][i] + 0.001 * g * g;
+        theta[t][i] -= lr * (m1[t][i] / c1) / (Math.sqrt(m2[t][i] / c2) + 1e-8);
+      }
+      yield { step, loss, net };
+    }
+  }
+  function train(data, opts) {
+    let last = null; for (const s of trainSteps(data, opts)) last = s;
+    return last.net;
+  }
+  // The attack used inside training: a fixed number of steps, keep the last.
+  function worstSpot(net, x, y, eps, steps) {
+    const a = 2.5 * eps / steps; let at = x;
+    for (let k = 0; k < steps; k++) {
+      const g = inputGradient(net, at).g;
+      at = at.map((v, i) => clamp(v - a * y * Math.sign(g[i]), x[i] - eps, x[i] + eps));
+    }
+    return at;
+  }
+  function addWeightGradient(net, x, y, grad, L) {
+    const { z, f } = forward(net, x); let d = [(trueProb(f, y) - 1) * y];
+    for (let l = L - 1; l >= 0; l--) {
+      const inn = net.sizes[l], out = net.sizes[l + 1], w = net.W[l], up = new Array(inn).fill(0);
+      for (let j = 0; j < out; j++) {
+        if (d[j] === 0) continue;
+        grad[L + l][j] += d[j];
+        for (let i = 0; i < inn; i++) {
+          const h = l === 0 ? x[i] : Math.max(0, z[l - 1][i]);
+          grad[l][j * inn + i] += d[j] * h; up[i] += d[j] * w[j * inn + i];
+        }
+      }
+      if (l > 0) for (let i = 0; i < inn; i++) if (!(z[l - 1][i] > 0)) up[i] = 0;
+      d = up;
+    }
+    return Math.log1p(Math.exp(-y * f));
+  }
+  // What could ANY classifier reach on these points? Two points of opposite
+  // classes whose boxes touch cannot both be safe, so one of each such pair is
+  // lost. The fewest losses equal the largest set of disjoint pairs (Koenig).
+  function ceiling(data, eps) {
+    const P = [], N = []; data.X.forEach((x, i) => (data.y[i] > 0 ? P : N).push(x));
+    const near = P.map((p) => { const l = []; N.forEach((q, j) => { if (p.every((v, i) => Math.abs(v - q[i]) <= 2 * eps)) l.push(j); }); return l; });
+    const mate = new Array(N.length).fill(-1); let pairs = 0;
+    const place = (i, seen) => {
+      for (const j of near[i]) {
+        if (seen[j]) continue; seen[j] = true;
+        if (mate[j] < 0 || place(mate[j], seen)) { mate[j] = i; return true; }
+      }
+      return false;
+    };
+    for (let i = 0; i < P.length; i++) if (place(i, new Array(N.length).fill(false))) pairs++;
+    return 1 - pairs / data.X.length;
+  }
+
+  // ------------------------------------------------------------ measuring
+  const trainSet = (seed) => moons(200, 0.08, 1000 + seed), testSet = (seed) => moons(500, 0.08, 2000 + seed);
+  // Distance to the nearest flip for every point, 0 if it is wrong already.
+  function exactRadii(net, data) {
+    const segs = boundary(pieces(net, 4));
+    return data.X.map((x, i) => (flips(net, x, data.y[i]) ? 0 : nearestFlip(segs, x).r));
+  }
+  // Share of points that each method would call robust at budget eps.
+  function report(net, data, eps, radii, tiles) {
+    const c = { one: 0, many: 0, exact: 0, proof: 0 }, n = data.X.length;
+    data.X.forEach((x, i) => {
+      const y = data.y[i];
+      if (!oneStep(net, x, y, eps).hit) c.one++;
+      if (!manySteps(net, x, y, eps).hit) c.many++;
+      if (radii[i] > eps) c.exact++;
+      if (proves(net, x, y, eps, tiles)) c.proof++;
+    });
+    for (const k of Object.keys(c)) c[k] /= n;
+    return c;
+  }
+  // One network of the study: accuracy, then robust accuracy at 0.1 and 0.2.
+  function studyRow(net, seed) {
+    const test = testSet(seed), radii = exactRadii(net, test), r = report(net, test, 0.2, radii, 1), share = (e) => radii.filter((v) => v > e).length / test.X.length;
+    return { clean: test.X.filter((x, i) => !flips(net, x, test.y[i])).length / test.X.length, exact1: share(0.1), one: r.one, many: r.many, exact2: r.exact, proof: r.proof };
+  }
+  function summary(list) {
+    const m = list.reduce((s, v) => s + v, 0) / list.length, v = list.reduce((s, x) => s + (x - m) * (x - m), 0) / (list.length - 1);
+    return { mean: m, se: Math.sqrt(v / list.length) };
+  }
+
+  // Same decisions everywhere, larger numbers: multiply the final layer.
+  function scaled(net, k) {
+    const L = net.W.length - 1;
+    return { sizes: net.sizes, W: net.W.map((w, l) => (l === L ? w.map((v) => k * v) : w)), b: net.b.map((c, l) => (l === L ? c.map((v) => k * v) : c)) };
+  }
+
+  return {
+    rng, gauss, moons, trainSet, testSet, initNet, paramCount, forward, score, inputGradient, trueProb, lossGradient, numericInputGradient,
+    linearCase, worstCorner, crowd, normalCdf, flips, clamp, direction, oneStep, manySteps, blindSearch,
+    scoreRange, worstScore, proves, provenRadius, clip, area, pieces, boundary, nearestOnSegment, nearestFlip,
+    trainSteps, train, worstSpot, addWeightGradient, scaled, ceiling, exactRadii, report, studyRow, summary
+  };
+})();
+// ===== ENGINE:END =====
+</script>
+
+<script>
+const el = (id) => document.getElementById(id);
+function showTab(name) {
+  for (const t of ["look", "und", "build"]) el(t).classList.toggle("hidden", t !== name);
+  el("tabLook").classList.toggle("tab-active", name === "look");
+  el("tabUnd").classList.toggle("tab-active", name === "und");
+  el("tabBuild").classList.toggle("tab-active", name === "build");
+  window.scrollTo(0, 0);
+  if (name === "look") drawCharts();
+}
+function table(id, head, rows) {
+  el(id).innerHTML = "<tr>" + head.map((h) => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map((r) => "<tr" + (r.cls ? ' class="' + r.cls + '"' : "") + ">" + r.cells.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("");
+}
+const fmt = (x, k) => Number(x).toFixed(k === undefined ? 2 : k);
+const pct = (x) => fmt(x, 1) + "%";
+const tile = (label, big, small) => '<div class="tile"><p class="lbl">' + label + '</p><p class="big">' + big + '</p><p class="s">' + small + "</p></div>";
+const INK = "#0f172a", SUB = "#64748b", GRID = "#e2e8f0";
+const CONE = "#e8590c", CMANY = "#257de0", CPROOF = "#00a383", CGREY = "#94a3b8", CFLIP = "#be123c";
+const FILLP = "#e3dcfb", FILLN = "#fdeec4", DOTP = "#6a4ce2", DOTN = "#b57a00";
+
+// Numbers from one full run of the training study (see "Re-train these 20").
+// Every pair is [mean %, standard error] over seeds 1 to 20; d_ marks the
+// paired difference to normal training on the same data.
+const RECORDED = {
+  "ceil1": [96.7,0.183], "ceil2": [82.37,0.324],
+  "rows": [
+    {"eps":0,"clean":[99.4,0.06],"exact1":[89.72,0.495],"one":[55.71,1.503],"many":[50.74,1.673],"exact2":[47.9,1.23],"proof":[8.04,1.023],"d_clean":[0,0],"d_exact1":[0,0],"d_exact2":[0,0]},
+    {"eps":0.05,"clean":[99.49,0.08],"exact1":[91.23,0.395],"one":[60.85,1.81],"many":[55.95,1.97],"exact2":[52.03,1.304],"proof":[7.8,0.995],"d_clean":[0.09,0.069],"d_exact1":[1.51,0.317],"d_exact2":[4.13,0.578]},
+    {"eps":0.1,"clean":[99.31,0.079],"exact1":[93.36,0.282],"one":[66.71,0.999],"many":[63.09,0.887],"exact2":[60.92,1.013],"proof":[7.27,1.091],"d_clean":[-0.09,0.075],"d_exact1":[3.64,0.434],"d_exact2":[13.02,1.033]},
+    {"eps":0.15,"clean":[97.44,0.354],"exact1":[91.31,0.516],"one":[76.45,0.519],"many":[75.23,0.675],"exact2":[74.37,0.691],"proof":[13.93,1.674],"d_clean":[-1.96,0.342],"d_exact1":[1.59,0.457],"d_exact2":[26.47,1.461]},
+    {"eps":0.2,"clean":[92.65,0.318],"exact1":[86.5,0.422],"one":[80.55,0.409],"many":[80.17,0.369],"exact2":[79.13,0.444],"proof":[25.77,3.457],"d_clean":[-6.75,0.305],"d_exact1":[-3.22,0.517],"d_exact2":[31.23,1.087]},
+    {"eps":0.25,"clean":[91.5,0.401],"exact1":[85.52,0.446],"one":[79.78,0.58],"many":[79.72,0.58],"exact2":[79.31,0.557],"proof":[29.65,3.868],"d_clean":[-7.9,0.376],"d_exact1":[-4.2,0.401],"d_exact2":[31.41,1.064]},
+    {"eps":0.3,"clean":[90.12,0.66],"exact1":[83.85,0.67],"one":[77.81,0.715],"many":[77.62,0.749],"exact2":[77,0.805],"proof":[25.49,3.906],"d_clean":[-9.28,0.626],"d_exact1":[-5.87,0.575],"d_exact2":[29.1,1.095]}
+  ]
+};
+
+// ------------------------------------------------------------ a line chart
+// spec: x[], series[{name,color,y[],se[],dash,width,bare}], y0,y1,yTicks, yText, log, even, marks
+const CHARTS = {};
+function lineChart(id, spec) { CHARTS[id] = spec; paintChart(id); }
+function drawCharts() { for (const id of Object.keys(CHARTS)) paintChart(id); }
+function paintChart(id) {
+  const s = CHARTS[id], box = el(id), W = Math.max(260, box.clientWidth || 640), H = s.height || 250;
+  const L = 48, R = 18, T = 12, B = 40, xs = s.x;
+  const at = (v) => L + (W - L - R) * (v - xs[0]) / (xs[xs.length - 1] - xs[0]);
+  const fx = (i) => (s.even ? L + (W - L - R) * i / (xs.length - 1) : at(xs[i]));
+  const g = (v) => (s.log ? Math.log10(v) : v), lo = g(s.y0), hi = g(s.y1);
+  const fy = (v) => H - B - (H - T - B) * (Math.min(hi, Math.max(lo, g(v))) - lo) / (hi - lo);
+  let o = "";
+  for (const t of s.yTicks) o += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + fy(t).toFixed(1) + '" y2="' + fy(t).toFixed(1) + '" stroke="' + GRID + '"/><text x="' + (L - 7) + '" y="' + (fy(t) + 4).toFixed(1) + '" font-size="12" text-anchor="end" fill="' + SUB + '">' + s.yText(t) + "</text>";
+  xs.forEach((v, i) => { if (s.xShow && !s.xShow(v)) return; o += '<text x="' + fx(i).toFixed(1) + '" y="' + (H - B + 17) + '" font-size="12" text-anchor="middle" fill="' + SUB + '">' + s.xText(v) + "</text>"; });
+  o += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 5) + '" font-size="12" text-anchor="middle" fill="' + SUB + '">' + s.xLabel + "</text>";
+  for (const m of s.marks || []) {
+    const right = at(m.x) > W * 0.6;
+    o += '<line x1="' + at(m.x).toFixed(1) + '" x2="' + at(m.x).toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#94a3b8"/><text x="' + (at(m.x) + (right ? -6 : 6)).toFixed(1) + '" y="' + (T + 11) + '" font-size="12" text-anchor="' + (right ? "end" : "start") + '" fill="#334155">' + m.label + "</text>";
+  }
+  const line = (q, k) => q.y.map((v, i) => fx(i).toFixed(1) + "," + fy(k ? v + k * q.se[i] : v).toFixed(1));
+  for (const q of s.series) if (q.se) o += '<polygon fill="' + q.color + '" opacity="0.14" points="' + line(q, 1).concat(line(q, -1).reverse()).join(" ") + '"/>';
+  for (const q of s.series) {
+    o += '<polyline fill="none" stroke="' + q.color + '" stroke-width="' + (q.width || 2) + '"' + (q.dash ? ' stroke-dasharray="' + q.dash + '"' : "") + ' stroke-linejoin="round" stroke-linecap="round" points="' + line(q, 0).join(" ") + '"/>';
+    if (xs.length <= 14 && !q.bare) q.y.forEach((v, i) => { o += '<circle cx="' + fx(i).toFixed(1) + '" cy="' + fy(v).toFixed(1) + '" r="4" fill="' + q.color + '" stroke="#fff" stroke-width="2"/>'; });
+  }
+  o += '<line class="cross" x1="0" x2="0" y1="' + T + '" y2="' + (H - B) + '" stroke="' + INK + '" opacity="0"/>';
+  box.innerHTML = '<div class="legend">' + s.series.map((q) => '<span><i style="background:' + (q.dash ? "repeating-linear-gradient(90deg," + q.color + " 0 5px,transparent 5px 8px)" : q.color) + '"></i>' + q.name + "</span>").join("") + '</div><svg viewBox="0 0 ' + W + " " + H + '" style="height:' + H + 'px" role="img" aria-label="' + s.aria + '">' + o + '</svg><div class="tip"></div>';
+  const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), cross = box.querySelector(".cross");
+  svg.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width; let k = 0;
+    xs.forEach((_, i) => { if (Math.abs(fx(i) - px) < Math.abs(fx(k) - px)) k = i; });
+    cross.setAttribute("x1", fx(k)); cross.setAttribute("x2", fx(k)); cross.setAttribute("opacity", "0.35");
+    tip.innerHTML = "<b>" + s.xTip(xs[k]) + "</b><br>" + s.series.map((q) => '<i style="background:' + q.color + '"></i>' + s.tip(q.y[k], q, k) + " " + q.name).join("<br>");
+    tip.style.display = "block";
+    const w = tip.offsetWidth, x = fx(k) * r.width / W;
+    tip.style.left = Math.max(0, Math.min(r.width - w, x + (x > r.width / 2 ? -w - 10 : 10))) + "px";
+    tip.style.top = (svg.getBoundingClientRect().top - box.getBoundingClientRect().top + 10) + "px";
+  });
+  svg.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("opacity", "0"); });
+}
+let resizeT = 0;
+window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(drawCharts, 120); });
+
+// ------------------------------------------------- long work, in slices
+// At most about 14 ms at a time, then the page gets its turn.
+function inSlices(gen, onStep, done) {
+  (function go() {
+    const t0 = performance.now(); let r;
+    do { r = gen.next(); } while (!r.done && performance.now() - t0 < 14);
+    if (r.done) done(r.value); else { onStep(r.value); setTimeout(go, 0); }
+  })();
+}
+
+// -------------------------------------------------------------- the maps
+const VIEW = 1.24, TALL = 0.75 * VIEW, LEN = (d) => d * 200 / VIEW, PX = (x) => LEN(x + VIEW), PY = (y) => LEN(TALL - y);   // 400 x 300
+const at1 = (v) => v.toFixed(1), spot = (p) => at1(PX(p[0])) + " " + at1(PY(p[1]));
+function regionPaths(net) {
+  const cells = ENGINE.pieces(net, VIEW), out = { pos: "", neg: "", bends: "" };
+  const trace = (poly) => (poly.length > 2 ? "M" + poly.map((p) => PX(p[0]).toFixed(2) + " " + PY(p[1]).toFixed(2)).join("L") + "Z" : "");
+  for (const { poly, plane: [a, b, c] } of cells) {
+    out.pos += trace(ENGINE.clip(poly, a, b, c)); out.neg += trace(ENGINE.clip(poly, -a, -b, -c)); out.bends += trace(poly);
+  }
+  out.line = ENGINE.boundary(cells).map(([p, q]) => "M" + spot(p) + "L" + spot(q)).join("");
+  return out;
+}
+function background(m, bends) {
+  const fill = (d, c) => '<path d="' + d + '" fill="' + c + '" stroke="' + c + '" stroke-width="0.8"/>';
+  return '<rect width="400" height="300" fill="#fff"/>' + fill(m.pos, FILLP) + fill(m.neg, FILLN) +
+    (bends ? '<path d="' + m.bends + '" fill="none" stroke="#64748b" stroke-width="0.7" opacity="0.55"/>' : "") +
+    '<path d="' + m.line + '" fill="none" stroke="#475569" stroke-width="1.6" stroke-linecap="round"/>';
+}
+const circle = (p, r, attrs) => '<circle cx="' + at1(PX(p[0])) + '" cy="' + at1(PY(p[1])) + '" r="' + r + '" ' + attrs + "/>";
+const dots = (data, r) => data.X.map((x, i) => circle(x, r, 'fill="' + (data.y[i] > 0 ? DOTP : DOTN) + '" opacity="0.75"')).join("");
+const square = (x, r, attrs) => '<rect x="' + at1(PX(x[0] - r)) + '" y="' + at1(PY(x[1] + r)) + '" width="' + at1(LEN(2 * r)) + '" height="' + at1(LEN(2 * r)) + '" fill="none" ' + attrs + "/>";
+
+// ------------------------------------------------- train both networks
+let SEED = 1, S = null;
+function* trainAll(seed) {
+  const train = ENGINE.trainSet(seed), test = ENGINE.testSet(seed), nets = {};
+  for (const [name, epsTrain, label] of [["plain", 0, "Normal training"], ["hard", 0.2, "Training against the attack"]]) {
+    for (const s of ENGINE.trainSteps(train, { seed, epsTrain })) { nets[name] = s.net; yield label + ": step " + s.step + " of 300."; }
+  }
+  const s = { seed, train, test, nets, map: {}, segs: {}, radii: {}, curve: {}, mask: {} };
+  for (const name of ["plain", "hard"]) {
+    s.map[name] = regionPaths(nets[name]); yield "Listing the flat pieces.";
+    s.segs[name] = ENGINE.boundary(ENGINE.pieces(nets[name], 4)); s.radii[name] = ENGINE.exactRadii(nets[name], test); yield "Measuring distances.";
+  }
+  nets.x10 = ENGINE.scaled(nets.plain, 10); s.map.x10 = s.map.plain; s.segs.x10 = s.segs.plain; s.radii.x10 = s.radii.plain;
+  return s;
+}
+const lockAll = (on) => { for (const b of document.querySelectorAll("#pgNet,#pgSeed,[data-find],[data-cnet],[data-mul]")) b.disabled = on; };
+function start(seed, then) {
+  lockAll(true);
+  inSlices(trainAll(seed), (msg) => { el("netNote").textContent = msg; }, (s) => {
+    S = s; SEED = seed; lockAll(false);
+    const right = (n) => pct(100 * s.radii[n].filter((r) => r > 0).length / s.test.X.length);
+    el("netNote").textContent = "Seed " + seed + ": 200 training points, 500 test points. Right on the test points: " + right("plain") + " after normal training, " + right("hard") + " after training against budget 0.2.";
+    placeStart(); drawMaps(); then();
+  });
+}
+
+// ------------------------------------------------------ panel 1: one point
+const P = { at: [0.25, 0.15], drag: false, found: {} };
+function placeStart() {
+  P.found = {}; el("pgFind").textContent = "";
+  const x = pick("missed", "plain", 0.2); if (x.length) P.at = S.test.X[x[Math.min(1, x.length - 1)]].slice();
+  drawPlay();
+}
+// Test points of one kind for the chosen network and budget.
+function pick(kind, name, eps) {
+  const net = S.nets[name], out = [];
+  S.test.X.forEach((x, i) => {
+    const y = S.test.y[i], r = S.radii[name][i]; if (r === 0) return;
+    if (kind === "unproven") { if (r > eps && !ENGINE.proves(net, x, y, eps, +el("pgTiles").value)) out.push(i); return; }
+    if (r > eps || ENGINE.oneStep(net, x, y, eps).hit) return;
+    if ((kind === "bent") === (ENGINE.manySteps(net, x, y, eps).hit !== null)) out.push(i);
+  });
+  return out;
+}
+function drawPlay() {
+  if (!S) return;
+  const name = el("pgNet").value, net = S.nets[name], eps = +el("pgEps").value, tiles = +el("pgTiles").value, x = P.at;
+  el("pgEpsV").textContent = fmt(eps);
+  const y = ENGINE.score(net, x) > 0 ? 1 : -1, one = ENGINE.oneStep(net, x, y, eps), many = ENGINE.manySteps(net, x, y, eps);
+  const blind = ENGINE.blindSearch(net, x, y, eps, 100, ENGINE.rng(85)), near = ENGINE.nearestFlip(S.segs[name], x);
+  const low = ENGINE.worstScore(net, x, y, eps, tiles), sure = ENGINE.provenRadius(net, x, y, tiles, 2);
+  const frozen = ENGINE.lossGradient(net, x, y).g.every((v) => v === 0), flip = near.r <= eps, last = many.path[many.path.length - 1];
+  const line = (pts, c, w) => '<polyline points="' + pts.map(spot).join(" ") + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linejoin="round"/>';
+  const mark = (p, c, hit, r) => circle(p, r || 5, 'fill="' + (hit ? c : "#fff") + '" stroke="' + c + '" stroke-width="2.5"');
+  el("pg").innerHTML = background(S.map[name], el("pgBends").checked) + (el("pgDots").checked ? dots(S.test, 1.8) : "") +
+    square(x, eps, 'stroke="' + INK + '" stroke-width="2.5"') + (sure > 0 ? square(x, sure, 'stroke="' + CPROOF + '" stroke-width="2.5"') : "") +
+    (near.r < 1 ? square(x, near.r, 'stroke="' + INK + '" stroke-width="1.5" stroke-dasharray="5 4"') : "") +
+    line(one.path, CONE, 6) + mark(one.path[1], CONE, one.hit, 8) +
+    line(many.path, CMANY, 2) + many.path.slice(1).map((p) => circle(p, 2.4, 'fill="' + CMANY + '"')).join("") + (many.path.length > 1 ? mark(last, CMANY, many.hit) : "") +
+    (near.at && near.r < 1 ? '<path d="M' + at1(PX(near.at[0]) - 7) + " " + at1(PY(near.at[1])) + 'h14m-7 -7v14" stroke="' + INK + '" stroke-width="3" fill="none"/>' : "") +
+    '<g id="pgHandle" tabindex="0" role="button" aria-label="Your point. Use the arrow keys to move it." style="cursor:grab;touch-action:none">' + circle(x, 24, 'fill="transparent"') + circle(x, 8, 'fill="' + (y > 0 ? DOTP : DOTN) + '" stroke="#fff" stroke-width="3"') + "</g>";
+  const yes = '<b class="warn">flips it</b>', no = "finds nothing", stuck = "gradient is exactly 0, no move";
+  table("pgTable", ["method", "answer", "detail"], [
+    { cells: ["one full step", one.hit ? yes : no, frozen ? stuck : "jumps to the edge of the box"] },
+    { cells: ["20 small steps", many.hit ? yes : no, many.hit ? "after " + (many.path.length - 1) + (many.path.length === 2 ? " step" : " steps") : frozen ? stuck : "ends at " + last.map((v) => fmt(v)).join(", ")] },
+    { cells: ["100 blind guesses", blind.hit ? yes : no, blind.hit ? "on guess " + blind.tried : "no gradient used"] },
+    { cells: ["interval proof", low > 0 ? '<b class="ok">proves it safe</b>' : "cannot tell", "proves up to " + fmt(sure, 3)] },
+    { cls: "sum", cells: ["the truth", flip ? '<b class="warn">a flip exists</b>' : '<b class="ok">safe</b>', "nearest flip at " + (near.r < 2 ? fmt(near.r, 3) : "more than 2")] }
+  ]);
+  drawLine(eps, sure, near.r);
+  const by = [one.hit && "the single step", many.hit && "the small steps", blind.hit && "blind guessing"].filter(Boolean);
+  const list = by.length > 1 ? by.slice(0, -1).join(", ") + " and " + by[by.length - 1] + " find it." : by[0] + " finds it.";
+  el("pgSay").innerHTML = flip
+    ? (by.length ? "A flip exists, and " + list + (one.hit || many.hit ? "" : " <b>Both gradient attacks miss it.</b>") : "<b>Every attack fails, and the point is still not safe.</b> The cross marks a flip that nobody found.")
+    : (low > 0 ? "No attack can work here, and the interval proof says so for all attacks at once." : "No flip exists, but only the exact answer knows that. The attacks merely failed, and the proof cannot tell.");
+}
+// Proven, unknown to the proof, flipped: one line from 0 to 0.5.
+function drawLine(eps, sure, r) {
+  const at = (v) => 8 + 384 * Math.min(0.5, v) / 0.5;
+  const bar = (a, b, c) => (Math.min(b, 0.5) > a ? '<rect x="' + at1(at(a)) + '" y="22" width="' + at1(Math.max(1, at(b) - at(a) - 2)) + '" height="12" rx="3" fill="' + c + '"/>' : "");
+  el("pgLine").innerHTML = '<svg viewBox="0 0 400 56" role="img" aria-label="Budgets that are proven safe, safe but unproven, and unsafe">' + bar(0, sure, CPROOF) + bar(sure, r, "#cbd5e1") + bar(r, 0.5, CFLIP) +
+    '<path d="M' + at1(at(eps)) + ' 18v20" stroke="' + INK + '" stroke-width="3"/><text x="' + at1(Math.max(26, Math.min(374, at(eps)))) + '" y="13" text-anchor="middle" font-size="12.5" font-weight="700" fill="' + INK + '">budget</text>' +
+    [0, 0.1, 0.2, 0.3, 0.4, 0.5].map((v) => '<text x="' + at1(at(v)) + '" y="50" text-anchor="' + (v === 0 ? "start" : v === 0.5 ? "end" : "middle") + '" font-size="12" fill="' + SUB + '">' + v + "</text>").join("") + "</svg>" +
+    '<div class="legend"><span><i class="dot" style="background:' + CPROOF + '"></i>proven safe</span><span><i class="dot" style="background:#cbd5e1"></i>safe, not proven</span><span><i class="dot" style="background:' + CFLIP + '"></i>a flip exists</span></div>';
+}
+let playWait = 0;
+const queuePlay = () => { cancelAnimationFrame(playWait); playWait = requestAnimationFrame(drawPlay); };
+const inView = (v, i) => { const m = (i ? TALL : VIEW) - 0.03; return Math.max(-m, Math.min(m, v)); };
+function moveTo(e) {
+  const m = el("pg").getScreenCTM(); if (!m) return;
+  const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+  P.at = [q.x * VIEW / 200 - VIEW, TALL - q.y * VIEW / 200].map(inView); queuePlay();
+}
+// The handle is redrawn while it is dragged, so the drag listens on window.
+el("pg").addEventListener("pointerdown", (e) => { if (S && e.target.closest("#pgHandle")) { P.drag = true; e.preventDefault(); } });
+el("pg").addEventListener("touchstart", (e) => { if (e.target.closest("#pgHandle")) e.preventDefault(); }, { passive: false });
+window.addEventListener("pointermove", (e) => { if (P.drag) moveTo(e); });
+for (const n of ["pointerup", "pointercancel"]) window.addEventListener(n, () => { P.drag = false; });
+el("pg").addEventListener("click", (e) => { if (S && !e.target.closest("#pgHandle")) moveTo(e); });
+el("pg").addEventListener("keydown", (e) => {
+  const d = { ArrowLeft: [-0.01, 0], ArrowRight: [0.01, 0], ArrowUp: [0, 0.01], ArrowDown: [0, -0.01] }[e.key]; if (!d || !S) return;
+  e.preventDefault(); P.at = P.at.map((v, i) => inView(v + d[i], i)); drawPlay(); el("pgHandle").focus();
+});
+for (const id of ["pgNet", "pgTiles", "pgBends", "pgDots"]) el(id).addEventListener("change", drawPlay);
+el("pgEps").addEventListener("input", queuePlay);
+el("pgSeed").addEventListener("click", () => start(SEED + 1, () => { measureCurve(CNET); showMask(); }));
+for (const b of document.querySelectorAll("[data-find]")) b.addEventListener("click", () => {
+  const kind = b.dataset.find, eps = +el("pgEps").value, list = pick(kind, el("pgNet").value, eps);
+  if (!list.length) { el("pgFind").textContent = "None of the 500 test points fits at budget " + fmt(eps) + ". Try another budget or network."; return; }
+  const k = (P.found[kind] = (P.found[kind] === undefined ? 0 : P.found[kind] + 1)) % list.length;
+  P.at = S.test.X[list[k]].slice(); drawPlay();
+  el("pgFind").textContent = "Test point " + (k + 1) + " of " + list.length + (list.length === 1 ? " that fits." : " that fit. Press again for the next one.");
+});
+
+// ------------------------------------------------- panel 2: all the points
+let CNET = "plain";
+const GRIDE = Array.from({ length: 21 }, (_, i) => +(i * 0.025).toFixed(3));
+function* curveOf(s, name) {
+  const net = s.nets[name], n = s.test.X.length, rows = [];
+  for (const eps of GRIDE) {
+    const r = ENGINE.report(net, s.test, eps, s.radii[name], 1); yield eps;
+    r.proof8 = s.test.X.filter((x, i) => ENGINE.proves(net, x, s.test.y[i], eps, 8)).length / n; r.eps = eps; rows.push(r); yield eps;
+  }
+  return rows;
+}
+function measureCurve(name, then) {
+  CNET = name; const s = S;
+  for (const b of document.querySelectorAll("[data-cnet]")) b.setAttribute("aria-pressed", b.dataset.cnet === name);
+  if (s.curve[name]) { drawCurve(); if (then) then(); return; }
+  el("cNote").textContent = "Measuring 21 budgets on 500 points.";
+  inSlices(curveOf(s, name), () => {}, (rows) => { s.curve[name] = rows; if (S === s && CNET === name) drawCurve(); if (then) then(); });
+}
+function drawCurve() {
+  const rows = S && S.curve[CNET]; if (!rows) return;
+  const k = +el("cEps").value, r = rows[k], col = (n) => rows.map((q) => 100 * q[n]), n = S.test.X.length, gap = Math.round(n * (r.many - r.exact));
+  el("cEpsV").textContent = fmt(r.eps, 3);
+  el("cTiles").innerHTML = tile("One step says", pct(100 * r.one), "upper bound") + tile("20 small steps say", pct(100 * r.many), "upper bound") + tile("The truth", pct(100 * r.exact), "nearest flip, computed") + tile("8 &times; 8 tiles prove", pct(100 * r.proof8), "lower bound") + tile("One box proves", pct(100 * r.proof), "lower bound");
+  lineChart("cChart", {
+    x: GRIDE, xText: (v) => v, xShow: (v) => Math.round(v * 1000) % 100 === 0, xTip: (v) => "budget " + v, xLabel: "budget (largest change per input)", y0: 0, y1: 100, yTicks: [0, 25, 50, 75, 100], yText: (v) => v + "%", height: 300,
+    aria: "Robust accuracy by budget for two attacks, the exact answer and two proofs", tip: (v) => pct(v), marks: [{ x: r.eps, label: "" }],
+    series: [{ name: "one step", color: CONE, y: col("one") }, { name: "20 small steps", color: CMANY, y: col("many") }, { name: "the truth", color: INK, width: 3.5, y: col("exact") }, { name: "proof, 8 &times; 8 tiles", color: CPROOF, dash: "6 5", y: col("proof8") }, { name: "proof, whole box", color: CPROOF, y: col("proof") }]
+  });
+  el("cNote").innerHTML = "At budget " + fmt(r.eps, 3) + ", " + gap + (gap === 1 ? " point survives" : " points survive") + " the small steps although a flip exists, and " + Math.round(n * (r.exact - r.proof)) + " safe points cannot be proven with one box. Every number is a share of " + n + " synthetic test points, seed " + S.seed + ".";
+  table("cTable", ["budget", "one step", "20 small steps", "the truth", "proof, 8 &times; 8 tiles", "proof, whole box"], rows.map((q, i) => ({ cls: i === k ? "here" : "", cells: [fmt(q.eps, 3)].concat(["one", "many", "exact", "proof8", "proof"].map((c) => pct(100 * q[c]))) })));
+}
+for (const b of document.querySelectorAll("[data-cnet]")) b.addEventListener("click", () => measureCurve(b.dataset.cnet));
+el("cEps").addEventListener("input", drawCurve);
+
+// ---------------------------------------------- panel 3: vanished gradient
+let MUL = 10;
+el("mCtl").innerHTML = '<span class="lbl" style="margin:0">Last layer times</span>' + [1, 3, 10, 30, 100, 1000].map((k) => '<button class="b" data-mul="' + k + '" aria-pressed="' + (k === MUL) + '">' + k + "</button>").join("");
+function maskFacts(s, k) {
+  const E = ENGINE, net = E.scaled(s.nets.plain, k), eps = 0.2, c = { one: 0, many: 0, blind: 0, score: 0, zero: 0, moved: 0 }, rnd = E.rng(85);
+  s.test.X.forEach((x, i) => {
+    const y = s.test.y[i];
+    c.one += !E.oneStep(net, x, y, eps).hit; c.many += !E.manySteps(net, x, y, eps).hit;
+    c.score += !E.manySteps(net, x, y, eps, { aim: "score" }).hit; c.blind += !E.blindSearch(net, x, y, eps, 100, rnd).hit;
+    c.zero += E.lossGradient(net, x, y).g.every((v) => v === 0); c.moved += (E.score(net, x) > 0) !== (E.score(s.nets.plain, x) > 0);
+  });
+  c.exact = s.radii.plain.filter((r) => r > eps).length; return c;
+}
+function showMask() {
+  if (!S) return;
+  const c = S.mask[MUL] = S.mask[MUL] || maskFacts(S, MUL), n = S.test.X.length;
+  const bar = (label, v, colour) => '<div class="hb"><span>' + label + '</span><div class="track"><div style="width:' + (100 * v / n) + "%;background:" + colour + '"></div></div><b>' + pct(100 * v / n) + "</b></div>";
+  el("mBars").innerHTML = '<p class="lbl">Points still standing at budget 0.2</p>' + bar("one step on the loss", c.one, CONE) + bar("20 small steps on the loss", c.many, CMANY) + bar("20 small steps on the score", c.score, CMANY) + bar("100 blind guesses", c.blind, CGREY) + bar("the truth", c.exact, INK);
+  el("mNote").innerHTML = "The gradient of the loss is exactly 0 for <b>" + c.zero + " of " + n + "</b> points. Decisions that changed: <b>" + c.moved + "</b>. " + (c.many > c.blind ? '<b class="warn">Blind guessing beats the gradient attack, which is a sign that the gradient is broken.</b>' : "The gradient attack is at least as good as blind guessing here, as it should be.") + " Synthetic test points, seed " + S.seed + ".";
+}
+for (const b of document.querySelectorAll("[data-mul]")) b.addEventListener("click", () => {
+  MUL = +b.dataset.mul; for (const c of document.querySelectorAll("[data-mul]")) c.setAttribute("aria-pressed", c === b);
+  showMask();
+});
+
+// ------------------------------------------------- panel 4: many inputs
+const SIDES = [1, 2, 4, 7, 14, 28], MU = 3, DSTORE = {}; let DIMG = 1, DBUSY = false;
+const PHI = (z) => 100 * ENGINE.normalCdf(z);
+function* crowdSlices(d) {                       // 1,000 images, 50 at a time
+  const clean = [], shift = [];
+  for (let k = 0; k < 20; k++) { const c = ENGINE.crowd(d, 50, MU, 8500 + 100 * d + k); clean.push(...c.clean); shift.push(...c.shift); yield k; }
+  return { clean, shift };
+}
+function drawDims() {
+  const side = SIDES[+el("dN").value], d = side * side, eps = +el("dE").value;
+  el("dNV").textContent = d + (d > 1 ? " (" + side + " × " + side + ")" : ""); el("dEV").textContent = fmt(eps);
+  const rnd = ENGINE.rng(100 * DIMG + side), p = Array.from({ length: d }, () => (rnd() < 0.5 ? 1 : -1)), x = p.map((v) => MU / side * v + ENGINE.gauss(rnd));
+  const c = ENGINE.linearCase(p, 0, x, 1, eps), grey = (v) => Math.max(0, Math.min(255, Math.round(128 + 42 * v)));
+  const paint = (id, f) => {
+    const cv = el(id); cv.width = side; cv.height = side; const g = cv.getContext("2d"), im = g.createImageData(side, side);
+    for (let i = 0; i < d; i++) { const v = grey(f(i)); im.data.set([v, v, v, 255], 4 * i); }
+    g.putImageData(im, 0, 0);
+  };
+  paint("dA", (i) => x[i]); paint("dB", (i) => c.at[i] - x[i]); paint("dC", (i) => c.at[i]);
+  const word = (s) => "score " + (s >= 0 ? "+" : "&minus;") + fmt(Math.abs(s) / side) + ", class <b>" + (s > 0 ? "A" : "B") + "</b>";
+  el("dAc").innerHTML = "original: " + word(c.score); el("dBc").innerHTML = "the change: &plusmn;" + fmt(eps) + " per pixel"; el("dCc").innerHTML = "changed: " + word(c.worst);
+  const st = DSTORE[d], share = (f) => (st ? "simulated: " + pct(100 * st.clean.filter((s, i) => s + f(i) > 0).length / st.clean.length) : "simulating");
+  el("dTiles").innerHTML = tile("No change", pct(PHI(MU)), share(() => 0)) + tile("Random &plusmn;" + fmt(eps), pct(PHI(MU / Math.sqrt(1 + eps * eps))), share((i) => eps * st.shift[i])) + tile("Aimed &plusmn;" + fmt(eps), pct(PHI(MU - eps * side)), share(() => -eps * side)) + tile("Budget for a coin flip", fmt(MU / side, 3), "3 / &radic;" + d + ", noise per pixel is 1");
+  const xs = Array.from({ length: 26 }, (_, i) => i * 0.02), curve = (s) => xs.map((e) => PHI(MU - e * s));
+  lineChart("dChart", {
+    x: xs, xText: (v) => fmt(v, 1), xShow: (v) => Math.round(v * 100) % 10 === 0, xTip: (v) => "budget " + fmt(v), xLabel: "budget per pixel", y0: 0, y1: 100, yTicks: [0, 25, 50, 75, 100], yText: (v) => v + "%", height: 240,
+    aria: "Accuracy after the worst change for four input sizes", tip: (v) => pct(v), marks: [{ x: eps, label: "" }],
+    series: [{ name: "1 pixel", color: "#bcd6f7", y: curve(1) }, { name: "16 pixels", color: "#79aeee", y: curve(4) }, { name: "196 pixels", color: "#257de0", y: curve(14) }, { name: "784 pixels", color: "#0b3f7d", y: curve(28) }]
+  });
+  el("dNote").innerHTML = "Synthetic noise images, 1,000 simulated per size. The scores are divided by &radic;pixels so that sizes can be compared. The big number for random pushes is an approximation for very few pixels.";
+  if (!st && !DBUSY) { DBUSY = true; inSlices(crowdSlices(d), () => {}, (r) => { DSTORE[d] = r; DBUSY = false; drawDims(); }); }
+}
+for (const id of ["dN", "dE"]) el(id).addEventListener("input", drawDims);
+el("dNew").addEventListener("click", () => { DIMG++; drawDims(); });
+
+// -------------------------------------------------- panel 5: the trade-off
+const both = (p) => pct(p[0]) + " &plusmn; " + fmt(p[1], 1), signed = (p) => (p[0] > 0 ? "+" : p[0] < 0 ? "&minus;" : "") + fmt(Math.abs(p[0]), 1) + " &plusmn; " + fmt(p[1], 1);
+{
+  const R = RECORDED.rows, col = (k, name, color) => ({ name, color, y: R.map((r) => r[k][0]), se: R.map((r) => r[k][1]) }), q = (e) => R.find((r) => r.eps === e);
+  lineChart("aChart", {
+    x: R.map((r) => r.eps), xText: (v) => v || "none", xTip: (v) => (v ? "trained against " + v : "normal training"), xLabel: "training budget", y0: 40, y1: 100, yTicks: [40, 60, 80, 100], yText: (v) => v + "%", height: 300,
+    aria: "Clean and robust accuracy by training budget", tip: (v, s, k) => pct(v) + " &plusmn; " + fmt(s.se[k], 1),
+    series: [col("clean", "right, no change", CONE), col("exact1", "robust at budget 0.1", CMANY), col("exact2", "robust at budget 0.2", CPROOF), { name: "ceiling at 0.2 for any classifier", color: "#64748b", dash: "6 5", bare: true, y: R.map(() => RECORDED.ceil2[0]), se: R.map(() => RECORDED.ceil2[1]) }]
+  });
+  el("aNote").innerHTML = "Averages over 20 synthetic datasets, the shaded bands are one standard error. Training against 0.1 changes clean accuracy by " + signed(q(0.1).d_clean) + " points. Training against 0.2 changes it by " + signed(q(0.2).d_clean) + ".";
+  table("aTable", ["training budget", "right, no change", "robust at 0.1", "robust at 0.2", "one step says at 0.2", "small steps say at 0.2", "one box proves at 0.2", "clean, difference"], R.map((r) => ({ cells: [r.eps || "none", both(r.clean), both(r.exact1), both(r.exact2), both(r.one), both(r.many), both(r.proof), r.eps ? signed(r.d_clean) : ""] }))
+    .concat([{ cls: "here", cells: ["ceiling for any classifier", "", both(RECORDED.ceil1), both(RECORDED.ceil2), "", "", "", ""] }]));
+  el("aPick").innerHTML = R.map((r) => '<option value="' + r.eps + '"' + (r.eps === 0.1 ? " selected" : "") + ">" + (r.eps || "none") + "</option>").join("");
+}
+const matches = (list, pair) => { const s = ENGINE.summary(list); return Math.abs(100 * s.mean - pair[0]) < 6e-4 && Math.abs(100 * s.se - pair[1]) < 6e-4; };
+function* retrain(eps) {
+  const rows = [];
+  for (let seed = 1; seed <= 20; seed++) {
+    let net = null; for (const s of ENGINE.trainSteps(ENGINE.trainSet(seed), { seed, epsTrain: eps })) { net = s.net; yield seed; }
+    rows.push(ENGINE.studyRow(net, seed)); yield seed;
+  }
+  return rows;
+}
+el("aRun").addEventListener("click", () => {
+  const eps = +el("aPick").value, want = RECORDED.rows.find((r) => r.eps === eps), keys = ["clean", "exact1", "exact2", "one", "many", "proof"], lock = (on) => { el("aRun").disabled = on; el("aPick").disabled = on; };
+  lock(true);
+  inSlices(retrain(eps), (seed) => { el("aRunNote").textContent = "Training network " + seed + " of 20."; }, (rows) => {
+    const good = keys.filter((k) => matches(rows.map((r) => r[k]), want[k])).length; lock(false);
+    el("aRunNote").textContent = "Done: " + good + " of 6 averages match the stored ones." + (good < 6 ? " The rest differ because this browser rounds exp, log or cos differently." : "");
+  });
+});
+function drawMaps() {
+  for (const [id, name] of [["mapA", "plain"], ["mapB", "hard"]]) el(id).innerHTML = background(S.map[name], false) + dots(S.test, 2.4);
+  el("mapNote").textContent = "The same 500 test points on both maps, seed " + S.seed + ". The second network gives up some points near the border to win distance for others.";
+}
+
+// ----------------------------------------------- tables in the text, code
+function drawTextTables(s) {
+  const E = ENGINE, net = s.nets.plain, x = s.test.X[0], g = E.inputGradient(net, x), num = E.numericInputGradient(net, x, 1e-5), way = [["right", "left"], ["up", "down"]];
+  table("tGrad", ["test point (" + x.map((v) => fmt(v, 3)).join(", ") + ")", "slope of the score, backwards", "slope, by nudging", "to lower the score, push"], [0, 1].map((i) => ({ cells: [i ? "vertical input" : "horizontal input", fmt(g.g[i], 5), fmt(num[i], 5), way[i][+(g.g[i] > 0)]] })));
+  const count = (w) => Math.round([1, 2, 3, 4, 5].reduce((t, k) => t + E.pieces(E.initNet([2, w, w, 1], k), 4).length, 0) / 5);
+  table("tPieces", ["two hidden layers of", "4 units", "8 units", "16 units"], [{ cells: ["flat pieces, average of 5 random networks"].concat([4, 8, 16].map(count)) }]);
+}
+{
+  const E = ENGINE, rnd = E.rng(3);
+  table("tLinear", ["inputs", "corners tried", "worst score, all corners", "worst score, formula", "distance to a flip"], [2, 6, 12].map((d) => {
+    const w = Array.from({ length: d }, () => E.gauss(rnd)), x = Array.from({ length: d }, () => E.gauss(rnd)), y = E.linearCase(w, 0.5, x, 1, 0).score > 0 ? 1 : -1, c = E.linearCase(w, 0.5, x, y, 0.1);
+    return { cells: [d, (1 << d).toLocaleString("en-US"), fmt(E.worstCorner(w, 0.5, x, y, 0.1), 6), fmt(c.worst, 6), fmt(c.margin, 4)] };
+  }));
+}
+const source = (id, ...names) => { el(id).textContent = names.map((n) => String(ENGINE[n]).replace(/\n {2}/g, "\n")).join("\n\n"); };
+source("code1", "forward", "inputGradient"); source("code2", "trueProb", "lossGradient", "numericInputGradient"); source("code3", "linearCase", "worstCorner");
+source("code4", "flips", "clamp", "direction", "oneStep", "manySteps"); source("code5", "scoreRange"); source("code6", "worstScore", "provenRadius");
+source("code7", "clip", "pieces"); source("code8", "boundary", "nearestOnSegment", "nearestFlip", "exactRadii"); source("code9", "trainSteps", "worstSpot", "ceiling");
+
+// ------------------------------------------------------------- self-check
+// One check per turn of the event loop, so the page never freezes.
+function runChecks(s, done) {
+  const E = ENGINE, T = [], t = (label, test, detail) => T.push([label, test, detail]);
+  const X = s.test.X, Y = s.test.y, N = X.length, plain = s.nets.plain, hard = s.nets.hard, all = (f) => X.every((x, i) => f(x, Y[i], i)), e1 = (v) => v.toExponential(1);
+  const far = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+  t("Input gradient matches nudging, 200 points on both networks", () => {
+    let w = 0, k = 0; for (const n of [plain, hard]) for (const x of X.slice(0, 200)) { const g = far(E.inputGradient(n, x).g, E.numericInputGradient(n, x, 1e-6)); if (g < 1e-3) { w = Math.max(w, g); k++; } }
+    return { ok: k >= 396 && w < 1e-6, note: k + " of 400 agree, worst gap " + e1(w) + "; a nudge across a bend may differ" };
+  });
+  t("Weight gradient of the training loss matches nudging, all 105 numbers", () => {
+    const net = E.initNet([2, 8, 8, 1], 5), th = net.W.concat(net.b), g = th.map((v) => new Float64Array(v.length)); let w = 0, k = 0;
+    for (let i = 0; i < 20; i++) E.addWeightGradient(net, X[i], Y[i], g, 3);
+    const loss = () => { let q = 0; for (let i = 0; i < 20; i++) q += Math.log1p(Math.exp(-Y[i] * E.score(net, X[i]))); return q; };
+    th.forEach((v, a) => { for (let i = 0; i < v.length; i++) { const o = v[i]; v[i] = o + 1e-6; const up = loss(); v[i] = o - 1e-6; const dn = loss(); v[i] = o; w = Math.max(w, Math.abs((up - dn) / 2e-6 - g[a][i])); k++; } });
+    return { ok: k === 105 && w < 1e-5, note: k + " numbers, worst gap " + e1(w) };
+  });
+  t("Linear model: the formula equals the best of all corners, 2 to 10 inputs", () => {
+    const r = E.rng(4); let w = 0;
+    for (let k = 0; k < 90; k++) { const d = 2 + (k % 9), a = Array.from({ length: d }, () => E.gauss(r)), x = a.map(() => E.gauss(r)), y = k % 2 ? 1 : -1; w = Math.max(w, Math.abs(E.worstCorner(a, 0.3, x, y, 0.2) - E.linearCase(a, 0.3, x, y, 0.2).worst)); }
+    return { ok: w < 1e-12, note: "90 random models, worst gap " + e1(w) };
+  });
+  t("Linear model: a step as long as the margin lands exactly on the border", () => {
+    const r = E.rng(6); let w = 0;
+    for (let k = 0; k < 50; k++) { const a = Array.from({ length: 5 }, () => E.gauss(r)), x = a.map(() => E.gauss(r)), c = E.linearCase(a, 0.1, x, 1, 0), y = c.score > 0 ? 1 : -1; w = Math.max(w, Math.abs(E.linearCase(a, 0.1, E.linearCase(a, 0.1, x, y, c.margin).at, y, 0).score)); }
+    return w < 1e-12;
+  });
+  t("The flat pieces fill the whole square without gaps or overlaps", () => [plain, hard].every((n) => Math.abs(E.pieces(n, 4).reduce((q, c) => q + E.area(c.poly), 0) - 64) < 1e-9), "areas add up to 64");
+  t("On every piece the stored formula equals the network", () => {
+    let w = 0, k = 0;
+    for (const c of E.pieces(plain, 4)) { const m = [0, 1].map((i) => c.poly.reduce((q, p) => q + p[i], 0) / c.poly.length); w = Math.max(w, Math.abs(c.plane[0] * m[0] + c.plane[1] * m[1] + c.plane[2] - E.score(plain, m))); k++; }
+    return { ok: w < 1e-10, note: k + " pieces, worst gap " + e1(w) };
+  });
+  t("At the nearest flip the score is 0, and the distance is what it claims", () => {
+    let w = 0; for (const x of X) { const n = E.nearestFlip(s.segs.plain, x); w = Math.max(w, Math.abs(E.score(plain, n.at)), Math.abs(far(n.at, x) - n.r)); }
+    return { ok: w < 1e-9, note: "500 points, worst gap " + e1(w) };
+  });
+  t("Just inside that distance, 60 rings of 80 spots hold no flip", () => {
+    for (let i = 0; i < 40; i++) {
+      const x = X[i * 12], y = E.score(plain, x) > 0 ? 1 : -1, r = E.nearestFlip(s.segs.plain, x).r * (1 - 1e-9);
+      for (let a = 1; a <= 60; a++) for (let b = 0; b < 80; b++) { const u = (b % 20) / 10 - 1, v = [[u, 1], [1, -u], [-u, -1], [-1, u]][Math.floor(b / 20)], h = r * a / 60; if (E.flips(plain, [x[0] + h * v[0], x[1] + h * v[1]], y)) return false; }
+    }
+    return true;
+  }, "40 points, 192,000 spots");
+  const order = (n, name) => {
+    for (const eps of [0.05, 0.1, 0.2, 0.3]) for (let i = 0; i < N; i++) {
+      const r = s.radii[name][i], hit = E.oneStep(n, X[i], Y[i], eps).hit || E.manySteps(n, X[i], Y[i], eps).hit;
+      if ((hit && r > eps + 1e-12) || (E.proves(n, X[i], Y[i], eps, 1) && r <= eps)) return false;
+    }
+    return true;
+  };
+  t("Normal network: no attack beats the exact distance, no proof exceeds it", () => order(plain, "plain"), "500 points, 4 budgets");
+  t("Adversarially trained network: the same", () => order(hard, "hard"), "500 points, 4 budgets");
+  t("The proven distance never exceeds the exact one, point by point", () => all((x, y, i) => i % 2 || E.provenRadius(plain, x, y, 1, 2) <= s.radii.plain[i]), "250 points");
+  t("4 &times; 4 tiles never prove less than one box", () => all((x, y) => E.worstScore(plain, x, y, 0.15, 4) >= E.worstScore(plain, x, y, 0.15, 1) - 1e-12), "500 points");
+  t("The interval really contains the score, on random spots", () => {
+    const r = E.rng(9);
+    return all((x) => { const [lo, hi] = E.scoreRange(hard, x, 0.2); for (let k = 0; k < 20; k++) { const f = E.score(hard, x.map((v) => v + 0.2 * (2 * r() - 1))); if (f < lo - 1e-12 || f > hi + 1e-12) return false; } return true; });
+  }, "10,000 spots");
+  t("No step of the small-step attack ever leaves the box", () => X.slice(0, 200).every((x, i) => E.manySteps(plain, x, Y[i], 0.13).path.every((p) => far(p, x) <= 0.13 + 1e-12)), "200 points");
+  t("Budget 0 changes nothing: attacks, truth and proof all equal clean accuracy", () => { const r = E.report(plain, s.test, 0, s.radii.plain, 1), c = X.filter((x, i) => !E.flips(plain, x, Y[i])).length / N; return { ok: r.one === c && r.many === c && r.exact === c && r.proof === c, note: pct(100 * c) }; });
+  t("Bends matter: at 0.2 the small steps find flips that the single step misses", () => { const r = E.report(plain, s.test, 0.2, s.radii.plain, 1); return { ok: r.many < r.one && r.exact < r.many && r.proof < r.exact, note: "one step " + pct(100 * r.one) + ", small steps " + pct(100 * r.many) + ", truth " + pct(100 * r.exact) + ", proven " + pct(100 * r.proof) }; });
+  t("Last layer times 10: no decision changes, and no distance does", () => { const n = s.nets.x10; let w = 0; E.exactRadii(n, s.test).forEach((v, i) => { w = Math.max(w, Math.abs(v - s.radii.plain[i])); }); return { ok: all((x) => (E.score(n, x) > 0) === (E.score(plain, x) > 0)) && w < 1e-12, note: "worst difference in distance " + e1(w) }; });
+  t("Yet the attack on the loss now fails on most points", () => { const c = maskFacts(s, 10), b = maskFacts(s, 1); return { ok: c.zero > 400 && c.many > b.many + 150 && c.score === b.score && c.exact === b.exact, note: "gradient exactly 0 for " + c.zero + " points; standing " + b.many + " before and " + c.many + " after; attacking the score, " + c.score + " both times" }; });
+  t("1 / (1 + exp(&minus;36.8)) is exactly 1 in 64 bits, and at 36.7 it is not", () => E.trueProb(36.8, 1) === 1 && E.trueProb(36.7, 1) < 1);
+  t("Ceiling: 100% without a budget, 50% once every opposite pair is in conflict", () => E.ceiling(s.test, 0) === 1 && E.ceiling(s.test, 5) === 0.5, "always answering the same class keeps one of the two classes safe");
+  t("Neither network beats the ceiling at any budget", () => [0.05, 0.1, 0.2, 0.3].every((e) => { const c = E.ceiling(s.test, e) + 1e-12; return ["plain", "hard"].every((n) => s.radii[n].filter((r) => r > e).length / N <= c); }), "no classifier could");
+  t("Training is repeatable: 60 steps twice give identical weights", () => { const a = E.train(s.train, { steps: 60, epsTrain: 0.1 }), b = E.train(s.train, { steps: 60, epsTrain: 0.1 }); return a.W.every((w, l) => w.every((v, i) => Object.is(v, b.W[l][i]))); });
+  t("In the stored 20-seed table: proof < truth < small steps < one step, and truth < ceiling", () => RECORDED.rows.every((r) => r.proof[0] < r.exact2[0] && r.exact2[0] < r.many[0] && r.many[0] < r.one[0] && r.exact2[0] < RECORDED.ceil2[0]));
+  t("Many inputs: 1,000 simulated images agree with the formula", () => { const c = E.crowd(100, 1000, 3, 77), got = c.clean.filter((v) => v - 0.3 * 10 > 0).length / 1000; return { ok: Math.abs(got - 0.5) < 0.05, note: "100 pixels at budget 0.3: " + pct(100 * got) + ", formula 50.0%" }; });
+  const out = []; let bad = 0, k = 0;
+  (function next() {
+    if (k === T.length) {
+      el("selftest").innerHTML = '<p class="note" style="margin:0 0 8px"><b class="' + (bad ? "warn" : "ok") + '">' + T.length + " checks, " + (bad ? bad + " FAILED" : "all passing") + "</b></p>" + out.join("");
+      done(); return;
+    }
+    const [label, test, detail] = T[k++]; let good = false, note = detail || "";
+    try { const r = test(); good = r === true || Boolean(r && r.ok === true); if (r && r.note) note = r.note; } catch (e) { note = "threw: " + e.message; }
+    if (!good) { bad++; console.error("self-check failed: " + label + " " + note); }
+    out.push('<div><span class="' + (good ? "ok" : "warn") + '">' + (good ? "PASS" : "FAIL") + "</span><span>" + label + '</span><span class="m">' + note + "</span></div>");
+    setTimeout(next, 0);
+  })();
+}
+
+drawDims();
+start(1, () => { const s = S; drawTextTables(s); showMask(); runChecks(s, () => measureCurve(CNET)); });
+</script>
+</body>
+</html>
