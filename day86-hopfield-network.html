@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DLFromZero &middot; Day 86 &mdash; Hopfield Networks: 91% nearly right, 6% perfect, and 26 letters that all become an O</title>
+<style>
+  :root { --ink:#0f172a; --sub:#475569; --line:#e2e8f0; --bg:#f8fafc; --accent:#be123c;
+          --one:#e8590c; --many:#257de0; --proof:#00a383; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,"Inter",system-ui,sans-serif; margin:0; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1152px; margin:0 auto; padding:16px; }
+  @media (min-width:768px){ .wrap { padding:24px; } }
+  header { background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  header .wrap { padding-top:14px; padding-bottom:14px; }
+  @media (max-width:640px){ header { position:static; } }
+  .kicker { font-size:12px; font-weight:800; letter-spacing:.16em; color:var(--accent); margin:0 0 6px; }
+  h1 { font-size:19px; line-height:1.45; font-weight:900; margin:0 0 12px; }
+  @media (min-width:768px){ h1 { font-size:22px; } }
+  h2 { font-size:22px; font-weight:900; margin:0 0 8px; }
+  h3 { font-size:19px; font-weight:800; margin:14px 0 8px; }
+  p { line-height:1.6; margin:0 0 12px; }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; }
+  .tabs button { font:inherit; font-size:14px; font-weight:600; padding:8px 20px; border:0; border-radius:8px; background:#f1f5f9; cursor:pointer; }
+  .tabs button.tab-active { background:#0f172a; color:#fff; }
+  .hidden { display:none; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.12); padding:20px; min-width:0; }
+  @media (max-width:640px){ .card { padding:16px; } }
+  .stack > * + * { margin-top:20px; }
+  .grid2 { display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
+  @media (min-width:900px){ .grid2 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .lbl { font-size:13px; font-weight:800; color:#334155; margin:0 0 6px; }
+  .big { font-size:26px; font-weight:900; font-variant-numeric:tabular-nums; margin:0; line-height:1.2; }
+  .note { font-size:13px; color:#475569; margin:8px 0 0; line-height:1.55; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:11.5px; overflow-x:auto; line-height:1.4; margin:0; white-space:pre; }
+  code { background:#f1f5f9; padding:1px 4px; border-radius:4px; font-size:.92em; }
+  .tblwrap { overflow-x:auto; }
+  table.num { border-collapse:collapse; width:100%; min-width:520px; }
+  table.num td, table.num th { padding:4px 9px; font-variant-numeric:tabular-nums; }
+  table.num th { font-size:11.5px; color:#64748b; text-align:right; font-weight:700; }
+  table.num th:first-child, table.num td:first-child { text-align:left; }
+  table.num td { text-align:right; font-size:13px; border-top:1px solid var(--line); }
+  .ok { color:#166534; font-weight:800; }
+  .warn { color:#991b1b; font-weight:800; }
+  #selftest div { display:grid; grid-template-columns:52px 1fr; gap:8px; font-size:12.5px; padding:3px 0; border-top:1px solid var(--line); align-items:start; }
+  #selftest div span.m { grid-column:2; font-size:11.5px; color:#64748b; }
+  .ctl { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 12px; }
+  .ctl label { font-size:13px; font-weight:600; color:#334155; display:flex; gap:8px; align-items:center; }
+  .ctl input[type=range] { width:150px; accent-color:#0f172a; }
+  .ctl select { font:inherit; font-size:13px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; }
+  .b { font:inherit; font-size:13px; font-weight:600; padding:7px 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:var(--ink); cursor:pointer; }
+  .b[aria-pressed=true] { background:#0f172a; color:#fff; border-color:#0f172a; }
+  .b:disabled { color:#94a3b8; cursor:default; }
+  button:focus-visible, select:focus-visible, input:focus-visible, svg [tabindex]:focus-visible { outline:3px solid #0f172a; outline-offset:2px; }
+  svg { display:block; width:100%; height:auto; }
+  svg text { font-family:inherit; }
+  .canvas { border:1px solid var(--line); border-radius:12px; background:#fcfdff; touch-action:manipulation; }
+  .legend { display:flex; gap:6px 16px; flex-wrap:wrap; font-size:12.5px; color:#334155; margin:0 0 6px; }
+  .legend i { display:inline-block; width:16px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  .legend i.dot { width:11px; height:11px; border-radius:50%; }
+  .tiles { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); margin:0 0 14px; }
+  .tile { border:1px solid var(--line); border-radius:12px; padding:10px 12px; }
+  .tile p { margin:0; }
+  .tile .s { font-size:12.5px; color:#475569; line-height:1.45; }
+  .chart { position:relative; }
+  .tip { position:absolute; pointer-events:none; background:#0f172a; color:#fff; font-size:12px; line-height:1.5; padding:6px 9px; border-radius:8px; white-space:nowrap; z-index:5; display:none; }
+  .tip i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+  details summary { cursor:pointer; font-size:13px; font-weight:600; color:#334155; margin:10px 0 6px; }
+  .synth { border-left:3px solid var(--accent); padding:2px 0 2px 12px; font-size:14px; color:#334155; }
+  .stepn { font-size:12px; font-weight:800; color:var(--accent); margin:0; }
+  footer { border-top:1px solid var(--line); margin-top:28px; padding:18px 0 40px; font-size:13px; color:#475569; }
+  .hb { display:grid; grid-template-columns:150px minmax(0,1fr) 58px; gap:10px; align-items:center; font-size:13.5px; padding:4px 0; }
+  .hb b { font-variant-numeric:tabular-nums; text-align:right; }
+  .hb .track { background:#f1f5f9; border-radius:4px; }
+  .hb .track div { height:16px; border-radius:4px; min-width:1px; }
+  @media (max-width:560px){ .hb { grid-template-columns:minmax(0,1fr) 58px; gap:2px 10px; } .hb .track { grid-column:1 / 3; grid-row:2; } }
+  .refs { margin:0; padding-left:20px; font-size:14px; line-height:1.6; } .refs a { color:#1d4ed8; }
+  #pad { width:100%; max-width:380px; border-radius:10px; background:#cbd5e1; cursor:pointer; touch-action:manipulation; }
+  #pad .pen { opacity:0; } #pad:focus-visible .pen { opacity:1; }
+  #pad:focus-visible { outline:3px solid #0f172a; outline-offset:2px; }
+  .b.go { background:#0f172a; color:#fff; border-color:#0f172a; padding:9px 18px; }
+  .thumbs { display:grid; gap:6px; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); max-width:420px; }
+  .th { font:inherit; font-size:12px; padding:4px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; cursor:pointer; color:#475569; font-variant-numeric:tabular-nums; min-width:0; }
+  .th[aria-pressed=true] { border-color:#0f172a; box-shadow:0 0 0 1px #0f172a; }
+  .th span { display:block; margin-top:2px; } .th .top { font-weight:800; color:#0f172a; }
+  figure { margin:0; } .frame { background:#cbd5e1; border-radius:6px; overflow:hidden; }
+  .pics { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(84px,1fr)); max-width:520px; }
+  .pics.three { grid-template-columns:repeat(3,minmax(0,1fr)); max-width:560px; }
+  .pics figcaption { font-size:12.5px; color:#334155; margin-top:6px; line-height:1.4; }
+  .tiny { display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); }
+  .tiny .frame { max-width:72px; } .tiny figcaption { font-size:12px; line-height:1.4; margin-top:4px; color:#334155; }
+  #cMap { max-width:520px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <p class="kicker">DLFROMZERO &middot; DAY 86</p>
+    <h1>Hopfield Networks: of 138 random pictures, 1,000 neurons bring back 91% nearly right and 6% perfectly. Give 100 neurons the 26 letters, and whichever you ask for, you get an O with two wrong pixels</h1>
+    <div class="tabs">
+      <button id="tabLook" class="tab-active" onclick="showTab('look')">Look</button>
+      <button id="tabUnd" onclick="showTab('und')">Understand</button>
+      <button id="tabBuild" onclick="showTab('build')">Build</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<section id="look" class="stack">
+  <div class="card">
+    <h2>Damage a picture and let the network repair it</h2>
+    <p>
+      Every pixel is a neuron, and every neuron is connected to all the others. The pictures are
+      not kept anywhere as pictures: they only exist as the strengths of those connections. You
+      hand the network a damaged copy, the neurons adjust to each other, and the whole thing slides
+      down to a low point of a quantity called <b>energy</b>. With luck that low point is a picture
+      it was given before.
+    </p>
+    <p class="synth">
+      Invented data: the 26 letters are 10 &times; 10 pixel drawings that are part of this page's
+      code, and the random pictures are coin flips generated from a seed. Everything runs in your browser.
+    </p>
+    <div class="ctl" style="margin-top:12px">
+      <label>Stored <select id="pgSet"><option value="fit">the letters J, K, N, S, T</option><option value="clash">the letters E, F, L</option><option value="all">all 26 letters</option><option value="r10">10 random pictures</option><option value="r20">20 random pictures</option></select></label>
+      <label>Memory <select id="pgRule"><option value="hebb">Hebb's rule (1982 style)</option><option value="projection">projection rule</option><option value="soft">softmax (2020 style)</option></select></label>
+      <label>Neurons answer <select id="pgOrder"><option value="one">one at a time</option><option value="all">all at once</option></select></label>
+    </div>
+    <div class="grid2">
+      <div>
+        <svg id="pad" viewBox="0 0 10 10" tabindex="0" role="application" aria-label="The picture, 10 by 10 pixels. Arrow keys move the pen, space flips a pixel."></svg>
+        <p class="note">Click to flip a pixel, or use the arrow keys and space.</p>
+      </div>
+      <div>
+        <div class="ctl">
+          <button class="b go" id="pgRun">Let it settle</button>
+          <button class="b" id="pgBack">Back to the cue</button>
+        </div>
+        <div class="ctl">
+          <button class="b" data-cue="flip">Flip 20 pixels</button>
+          <button class="b" data-cue="erase">Erase the lower half</button>
+          <button class="b" data-cue="whole">No damage</button>
+          <button class="b" data-cue="noise">Pure noise</button>
+        </div>
+        <p id="pgSay" role="status" style="min-height:3.2em"></p>
+        <svg id="pgEnergy" class="canvas" viewBox="0 0 300 120" role="img" aria-label="Energy after every step" style="max-width:420px"></svg>
+        <p class="note" id="pgE"></p>
+        <p class="lbl" style="margin-top:12px">Stored pictures, and how many of the 100 pixels match now</p>
+        <div id="pgStored" class="thumbs"></div>
+        <p class="note">Press one to damage that one instead.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>How many pictures fit?</h2>
+    <p>
+      The number everybody quotes is 0.138 pictures per neuron, so 138 in a network of 1,000. It
+      counts a picture as remembered when it comes back <i>nearly</i> right. Switch to
+      &ldquo;every neuron right&rdquo; and watch the curves fall apart.
+    </p>
+    <div class="ctl">
+      <button class="b" data-how="close" aria-pressed="true">At most 5% wrong</button>
+      <button class="b" data-how="exact" aria-pressed="false">Every neuron right</button>
+    </div>
+    <div id="capChart" class="chart"></div>
+    <p class="note" id="capNote"></p>
+    <div class="tiles" id="capTiles" style="margin-top:14px"></div>
+    <p class="lbl">Try a network that is not in the average</p>
+    <div class="ctl">
+      <label>Neurons <select id="capN"><option>100</option><option selected>300</option><option>1000</option></select></label>
+      <label>Load <input type="range" id="capL" min="0" max="11" value="7" /><b id="capLV"></b></label>
+      <button class="b" id="capRun">Store and recall</button>
+    </div>
+    <p class="note" id="capOut" role="status"></p>
+    <h3>And how damaged may the cue be?</h3>
+    <p>Here the network has 1,000 neurons, and each picture is damaged before it is handed over. The line says how often at most 5% is still wrong at the end.</p>
+    <div id="harmChart" class="chart"></div>
+  </div>
+
+  <div class="card">
+    <h2>Letters are much harder than noise</h2>
+    <p>
+      The 0.138 is for pictures that have nothing in common. Letters share strokes. I let the page
+      count every possible set of letters, all 67,108,863 of them, and check which ones a network of
+      100 neurons holds without a single wrong pixel.
+    </p>
+    <div id="setChart" class="chart"><p class="note">Counting.</p></div>
+    <div class="tiles" id="setTiles" style="margin-top:12px"></div>
+    <div class="ctl"><button class="b" id="setRun">Count again in my browser</button><span class="note" id="setOut" role="status" style="margin:0"></span></div>
+    <div class="grid2">
+      <div><p class="lbl">All 26 letters stored</p><div id="swallow" class="pics"></div><p class="note">Hand over any letter, undamaged, and the same shape comes back. It is two pixels away from the O and matches none of the 26.</p></div>
+      <div><p class="lbl">Only E, F and L stored</p><div id="clash" class="pics"></div><p class="note">What the network makes of three perfect letters. The F is gone: it has become an E.</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Every state of a 12-neuron network</h2>
+    <p>
+      Twelve neurons have only 4,096 states, so nothing has to be sampled. The page works out the
+      energy of each one, finds all <b>resting states</b> (no neuron wants to change), and computes
+      the exact chance of ending in each of them from a random start.
+    </p>
+    <div class="ctl">
+      <label>Pictures stored <input type="range" id="cP" min="1" max="6" value="3" /><b id="cPV"></b></label>
+      <button class="b" id="cSeed">Other random pictures</button>
+    </div>
+    <div class="grid2">
+      <div><svg id="cMap" class="canvas" viewBox="0 0 420 300" role="img" aria-label="Energy of all 4,096 states against the distance from picture 1"></svg></div>
+      <div><p class="lbl">Where a random start ends, one neuron at a time</p><div id="cBars"></div></div>
+    </div>
+    <p class="lbl" style="margin-top:14px">The resting states and their exact chances</p>
+    <div id="cList" class="tiny"></div>
+    <p class="note" id="cNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>The modern version: compare, then average</h2>
+    <p>
+      The newer design keeps the pictures themselves. It compares the cue with all of them, turns
+      the scores into shares that add up to 1 (that is what <b>softmax</b> does), and answers with the
+      weighted average. The <b>sharpness</b> decides how strongly the best match wins.
+      All 26 letters are stored here.
+    </p>
+    <div class="ctl">
+      <label>Letter <select id="sL"></select></label>
+      <label>Sharpness <input type="range" id="sB" min="0" value="3" /><b id="sBV"></b></label>
+      <button class="b" id="sNew">Other damage</button>
+    </div>
+    <div id="sPics" class="pics three"></div>
+    <div class="legend" style="margin-top:14px"><span><i class="dot" style="background:var(--many)"></i>share in the first update</span><span><i class="dot" style="background:var(--one)"></i>share once settled</span></div>
+    <svg id="sShares" viewBox="0 0 560 130" role="img" aria-label="Share of each letter in the answer" style="max-width:720px"></svg>
+    <p class="note" id="sSay"></p>
+    <p class="note" id="sAtt"></p>
+    <p class="lbl" style="margin-top:16px">Letters recalled without a wrong pixel, 20 of 100 pixels flipped in the cue</p>
+    <div id="sChart" class="chart"></div>
+    <p class="note">520 damaged letters per point, the bands are one standard error. A pixel counts as right when it is on the right side of grey.</p>
+    <p class="lbl" style="margin-top:16px">Random pictures in the same 100 neurons, sharpness 1</p>
+    <div class="tblwrap"><table class="num" id="sBig"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>Self-check</h2>
+    <p class="note" style="margin:0 0 10px">Running in your browser now, against the same engine as the panels above.</p>
+    <div id="selftest"><p class="note">Checks are running.</p></div>
+  </div>
+</section>
+
+<section id="und" class="stack hidden">
+  <div class="card">
+    <h2>A memory you address with a piece of the memory</h2>
+    <p>
+      Eleven ideas, in the order I needed them. John Hopfield described this network in 1982, and it
+      is part of what the 2024 Nobel Prize in Physics was awarded for. All pictures here are invented or
+      generated from seeds, and the numbers in the text are checked against the engine on this page.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 1 of 11</p>
+    <h3>A neuron that listens to all the others</h3>
+    <p>
+      A <b>neuron</b> here is a switch with two positions, +1 for ink and &minus;1 for paper. Every pair of
+      neurons shares one number, their <b>weight</b>. A positive weight means &ldquo;we should be
+      equal&rdquo;, a negative one means &ldquo;we should differ&rdquo;. To update a neuron, add up what
+      the others want: each of them contributes its own value times the shared weight. That sum is the
+      <b>field</b>. If the field is positive the neuron becomes +1, if it is negative &minus;1, and if
+      it is exactly 0 nothing changes. There are no layers, no input and no output. The same neurons
+      hold the question at the start and the answer at the end.
+    </p>
+    <pre>field of neuron i  =  W[i][1] s1 + W[i][2] s2 + ... + W[i][N] sN</pre>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 2 of 11</p>
+    <h3>Storing is counting</h3>
+    <p>
+      To store a picture, look at every pair of neurons. If they are equal in the picture, add 1 to
+      their weight, and if they differ, subtract 1. This is <b>Hebb's rule</b>, and it is the whole
+      training: one pass, no gradient, no learning rate. Two pictures simply add up in the same
+      weights, as the table shows for three neurons. A network of N neurons has N(N&minus;1)/2
+      weights, so 100 pixels give 4,950 numbers, whether you store one picture or fifty. That is
+      why it has to go wrong at some point.
+    </p>
+    <div class="tblwrap"><table class="num" id="tHebb"></table></div>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 3 of 11</p>
+    <h3>The energy can only go down</h3>
+    <p>
+      Go through all pairs, multiply weight and both values, add everything up and put a minus in
+      front. That is the <b>energy</b>: low when the neurons agree with their weights. Now flip one
+      neuron because its field h told it to. Only the pairs with that neuron change, and the energy
+      drops by exactly 2 times the size of h. It never rises. There are finitely many states, so the
+      falling has to stop, and it stops where no neuron wants to change. Hopfield's 1982 paper gives this argument, and
+      it needs two things: weights that are the same in both directions, and neurons that
+      take turns.
+    </p>
+    <pre>E = -(sum over pairs of W[i][j] si sj)        one flip:  E falls by 2 |h|</pre>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 4 of 11</p>
+    <h3>Recall is rolling downhill</h3>
+    <p>
+      If a stored picture is a low point, a damaged copy of it is a spot on the slope above. Let go
+      and it rolls back. So the address of a memory is a piece of the memory, which is why this is
+      called <b>associative memory</b>. The slopes get shorter as the network fills up. With 50
+      random pictures in 1,000 neurons, flipping 30% of a picture still leads back to at most 5%
+      wrong in <b data-claim="harm50">100.0%</b> of the cases. With 100 pictures the same damage is repaired in
+      <b data-claim="harm100">70.3%</b>, and with 138 in <b data-claim="harm138">1.3%</b>. At 50% damage the cue says nothing about the picture
+      any more, and nothing comes back.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 5 of 11</p>
+    <h3>It also remembers things nobody stored</h3>
+    <p>
+      The energy multiplies values in pairs, so flipping every neuron changes nothing. Each picture
+      therefore comes with its <b>negative</b>, an equally deep low point. There are also
+      <b>blends</b>: take three stored pictures and let every pixel go with the majority. That is often
+      a resting state too. For 12 neurons I can compute the chances without sampling. With three random
+      pictures a random start ends in one of them <b data-claim="ex3mem">44.5%</b> of the time, in a negative
+      just as often, and in a blend <b data-claim="ex3blend">11.0%</b> of the time (average of 200 networks).
+    </p>
+    <div class="tblwrap"><table class="num" id="tExact"></table></div>
+    <p class="note">In one of the 200 networks with six pictures, two of the pictures were negatives of each other. A resting state that is both counts as a stored picture.</p>
+    <p style="margin-top:12px">
+      With 100 neurons I have to sample, 2,000 random starts per row. The blends give way to low
+      points that I cannot name at all. With 14 pictures only <b data-claim="noise14mem">7.3%</b> of the starts reach a stored picture,
+      and <b data-claim="noise14other">76.8%</b> end somewhere that is neither a picture nor a negative nor a blend of three, even if
+      5% wrong pixels are allowed.
+    </p>
+    <div class="tblwrap"><table class="num" id="tNoise"></table></div>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 6 of 11</p>
+    <h3>Everybody at once can go round in circles</h3>
+    <p>
+      Take two neurons that are supposed to be equal, and start them different. If they take turns,
+      the first one copies the other and both are content. If they answer at the same moment, each
+      copies the old value of the other, and they swap for ever.
+    </p>
+    <div class="tblwrap"><table class="num" id="tLoop"></table></div>
+    <p style="margin-top:12px">
+      The loop is never longer than two states when the weights are symmetric, a known result that
+      Bruck reviewed and proved again in 1990. In the full count for 12 neurons the longest loop is indeed <b data-claim="longest">two</b>.
+      It is not rare there: with one stored picture <b data-claim="loop1n">924</b> of the 4,096 states end in a loop, exactly those that
+      agree with the picture in half of the neurons, and with three pictures it is <b data-claim="loop3">35.5%</b> on average. With
+      100 neurons it is less common but not gone: <b data-claim="noise5loop">0.7%</b> of the random starts loop with five pictures, and <b data-claim="noise14loop">10.4%</b> with fourteen.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 7 of 11</p>
+    <h3>Why it fills up: the other pictures are noise</h3>
+    <p>
+      Put the network into stored picture A and look at the field of one neuron. Picture A itself
+      pushes it the right way with strength N&minus;1. Each of the other pictures pushes too, and if the
+      pictures are random, those pushes are coin flips. They cancel on average, but the leftovers
+      grow with the square root of their number. So the right push is about &radic;(N / P) times the
+      size of the noise when P pictures are stored. At N = 1,000 and P = 50 that is a factor of
+      <b data-claim="snr50">4.5</b>, and a wrong neuron is almost impossible. At P = 138 it is <b data-claim="snr138">2.7</b>, and about <b data-claim="first138">3.4</b> neurons
+      per picture flip in the first round. Each wrong neuron then adds noise for the others, and
+      beyond some load that feeds on itself.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 8 of 11</p>
+    <h3>What exactly is 0.138?</h3>
+    <p>
+      It comes from Amit, Gutfreund and Sompolinsky (1985), and it is a statement with four conditions:
+      endlessly many neurons, random pictures with half ink, Hebb's rule, and a few errors allowed. Below
+      <b data-claim="ac">0.1379</b> pictures per neuron there is a resting state right next to every stored picture. Above it there
+      is none, and the jump is sudden. At the edge that resting state has <b data-claim="dc">1.6%</b> of its neurons wrong, so the limit
+      was never about perfect copies. My networks are finite, so the edge is blurred: even beyond it, at 0.2, networks of 100 neurons still bring back
+      <b data-claim="close200s">69.7%</b> of the pictures nearly right, and networks of 1,000 only <b data-claim="close200b">3.3%</b>. At 0.138 the 1,000-neuron
+      networks bring <b data-claim="close138">91.4%</b> back with at most 5% wrong, and <b data-claim="exact138">5.8%</b> without an error.
+    </p>
+    <p>
+      If you insist on perfect copies, the count no longer grows like N. McEliece, Posner, Rodemich and Venkatesh (1987) give
+      N / (2 ln N) if most pictures must be perfect and N / (4 ln N) if all must be, again for very
+      large N. For 1,000 neurons that is 72 and 36. So the same network holds 138, 72 or 36 pictures, depending on
+      what you call remembering.
+    </p>
+    <div class="tblwrap"><table class="num" id="tThree"></table></div>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 9 of 11</p>
+    <h3>Pictures with something in common push in the same direction</h3>
+    <p>
+      The argument of step 7 needs the other pictures to cancel. Letters do not: they share an empty
+      border, a left stroke, a top bar. What they have in common adds up, and what makes each of them
+      special drowns. Sets of five letters fit in <b data-claim="five">300</b> of <b data-claim="fiveOf">65,780</b> cases, sets of six never. Random pictures with the
+      same share of ink almost always fit at five, and <b data-claim="ink10">66.5%</b> of the sets of ten do. So the ink
+      share is not the main problem, the shared strokes are. With all 26 letters stored, every letter I put in slides to the same shape, an O with two
+      wrong pixels. Of 500 random starts <b data-claim="blob">253</b> ended there, <b data-claim="blobNeg">247</b> in its negative and none anywhere else.
+    </p>
+    <p>
+      The neurons are not to blame. The <b>projection rule</b> (Personnaz, Guyon and Dreyfus, 1986) first measures how
+      much the pictures overlap and divides that out. With the same 4,950 weights it holds all 26 letters without a wrong pixel. The
+      slopes around them are short, though: with 10 flipped pixels <b data-claim="proj10">69.8%</b> of the letters come back perfectly, with
+      20 only <b data-claim="proj20">21.0%</b>. With the letters stored by Hebb's rule it is <b data-claim="hebb20">0.0%</b>. The other price is that it needs all pictures at the same time.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 10 of 11</p>
+    <h3>The modern version stops squeezing</h3>
+    <p>
+      Ramsauer and others (2020) store no weights at all. They keep the pictures, compare the cue with each, and
+      answer with an average weighted by softmax. That also rolls down an energy, a different one, and they
+      prove that the number of random pictures it can hold grows exponentially with the number of
+      neurons. In my test 100 neurons hold 10,000 random pictures: of 200 cues with 20 flipped pixels,
+      <b data-claim="big10k">200</b> came back perfect after a single update. With Hebb's rule the same neurons
+      already struggle with 20 pictures: only <b data-claim="exact200s">40.6%</b> of those stay perfect, and that is without any damage.
+    </p>
+    <p>
+      That comparison is less fair than it looks. The old network squeezes everything into 4,950 numbers, and the new one keeps all
+      1,000,000 pixels. Simply searching for the closest stored picture gives <b data-claim="big10kNN">200</b> of 200 on the same cues. With
+      30 flipped pixels the softmax finds <b data-claim="big30">121</b> and the search <b data-claim="big30NN">147</b>. What softmax adds is not a better memory but a
+      lookup with a gradient, so that it can sit inside a network and be trained.
+    </p>
+  </div>
+
+  <div class="card">
+    <p class="stepn">Step 11 of 11</p>
+    <h3>That update is attention, and there it is rather blunt</h3>
+    <p>
+      Write the cue as a query, and the stored pictures as keys and values. Then one update is
+      softmax(&beta; Q K<sup>T</sup>) V, which is the attention formula of a transformer when the sharpness &beta; is
+      1/&radic;d, with d the number of entries per key. The paper makes this link, and the Look tab checks it number by number. Here
+      d is 100, so &beta; is 0.1. At that sharpness the letters blur: one update brings back <b data-claim="soft01once">62.5%</b> of the damaged
+      letters, and letting it settle makes it <i>worse</i>, <b data-claim="soft01set">27.5%</b>, because the low point is an average of similar
+      letters. The paper calls such averages metastable states. At &beta; = 1 the settled answer is right <b data-claim="soft1set">98.1%</b> of the time. A real
+      transformer learns its own keys and queries and can make them larger, which has the same
+      effect as a larger &beta;. So this says how the formula behaves on raw letters, not how well attention works in a trained model.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>What this page does not cover</h2>
+    <p>
+      Randomness in the updates (temperature), networks with continuous neurons as in Hopfield's 1984 paper, sparse
+      patterns, storing sequences, forgetting old pictures on purpose, and the theory behind 0.138, which I evaluate but
+      do not derive. The modern version is tested as a memory only, never inside a trained model. I make no claim about how brains work.
+      All percentages describe these letters and these random pictures.
+    </p>
+    <h3>References</h3>
+    <ul class="refs">
+      <li>Hopfield (1982), <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC346238/">Neural networks and physical systems with emergent collective computational abilities</a>: the network, the energy argument, and a first estimate of about 0.15 N from simulations with 30 and 100 neurons. His neurons are 0 or 1, not &plusmn;1, so that figure is not directly comparable with mine.</li>
+      <li>Amit, Gutfreund, Sompolinsky (1985), <a href="https://doi.org/10.1103/PhysRevLett.55.1530">Storing infinite numbers of patterns in a spin-glass model of neural networks</a>: the limit, &ldquo;0.14&rdquo; in the abstract.</li>
+      <li>Stojnic (2024), <a href="https://arxiv.org/abs/2403.01907">Capacity of the Hebbian-Hopfield network associative memory</a>: the closed formula behind 0.137906, which I use here, and the refined value 0.138186.</li>
+      <li>McEliece, Posner, Rodemich, Venkatesh (1987), <a href="https://authors.library.caltech.edu/6929">The capacity of the Hopfield associative memory</a>: perfect recall.</li>
+      <li>Bruck (1990), <a href="https://doi.org/10.1109/5.58341">On the convergence properties of the Hopfield model</a>: rest when neurons take turns, loops of at most two when they do not.</li>
+      <li>Personnaz, Guyon, Dreyfus (1986), <a href="https://doi.org/10.1103/PhysRevA.34.4217">Collective computational properties of neural networks: New learning mechanisms</a>: the projection rule.</li>
+      <li>Ramsauer and others (2020), <a href="https://arxiv.org/abs/2008.02217">Hopfield Networks is All You Need</a>: the softmax update, its energy, its capacity and the link to attention.</li>
+      <li><a href="https://www.nobelprize.org/prizes/physics/2024/summary/">The Nobel Prize in Physics 2024</a>, awarded to John J. Hopfield and Geoffrey Hinton.</li>
+    </ul>
+    <p class="note">For Amit and others, McEliece and others, Bruck, and Personnaz and others I read the abstracts only.</p>
+  </div>
+</section>
+
+<section id="build" class="stack hidden">
+  <div class="card">
+    <h2>Build it, one function at a time</h2>
+    <p>
+      Nine steps in plain JavaScript, no libraries. Each box prints the source of the function that
+      this page is running, so what you read is what produced the numbers.
+    </p>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 1 of 9</p>
+    <h3>Store a picture</h3>
+    <p>
+      The weights are one long list, row after row, with row i holding everything neuron i is
+      connected to. For a stored picture <code>x</code> the product <code>x[i] * x[j]</code> is +1 when two neurons are
+      equal and &minus;1 when they differ. The diagonal stays 0, because a neuron that listens to itself
+      would only confirm what it already is. Everything is a whole number, so later checks can ask for
+      exact equality.
+    </p>
+    <pre id="code1"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 2 of 9</p>
+    <h3>Field and energy</h3>
+    <p>
+      The energy uses every pair twice, once from each side, so it is divided by 2. A neuron is unhappy
+      when its value and its field have opposite signs. The tiny margin is there for the projection
+      rule in step 8, whose weights are fractions and carry rounding errors.
+    </p>
+    <pre id="code2"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 3 of 9</p>
+    <h3>Settle, one neuron at a time</h3>
+    <p>
+      Computing all fields again after each flip would be slow. One flip changes the field of every
+      other neuron by twice their shared weight, so I keep the fields and correct them. The energy is
+      tracked the same way, and a check compares the running total with a fresh sum over all pairs. The loop ends after
+      a full round without a flip.
+    </p>
+    <pre id="code3"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 4 of 9</p>
+    <h3>Settle, all at once</h3>
+    <p>
+      Here every new value is computed from the old state. I compare each new state with the previous one and with
+      the one before that. That is enough, because with symmetric weights no longer loop exists.
+      The limit is a safety net, and no run on this page has ever reached it.
+    </p>
+    <pre id="code4"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 5 of 9</p>
+    <h3>Name what came back</h3>
+    <p>
+      The function first looks for the closest stored picture or negative. Only if that is not close enough does it
+      try every blend of three, with every combination of signs. Three votes never tie, which is why blends
+      of two are missing. Anything else is reported as &ldquo;other&rdquo; together with its nearest picture.
+    </p>
+    <pre id="code5"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 6 of 9</p>
+    <h3>Look at every state</h3>
+    <p>
+      With 12 neurons a state is a number from 0 to 4,095, one bit per neuron. I sort the states by
+      energy and go upwards. Every flip leads to a lower state, and the chances of that lower state are already
+      known, so each state is just the average over its possible flips. No random run is needed.
+    </p>
+    <pre id="code6"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 7 of 9</p>
+    <h3>Measure the capacity, and compare with the theory</h3>
+    <p>
+      <code>trialSteps</code> is one experiment: store p random pictures, hand each one back, count. The <code>yield</code> lines let
+      the page breathe between pictures. <code>loadAt</code> is the closed formula for endlessly many neurons, and its
+      highest point is the famous limit.
+    </p>
+    <pre id="code7"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 8 of 9</p>
+    <h3>Letters: a better rule, and a complete count</h3>
+    <p>
+      <code>projection</code> builds the table of overlaps and solves a small system of equations. <code>countSteps</code> decides for each letter
+      whether it is in the set. It closes a road as soon as some pixel cannot be saved by any letter still to come, and so it
+      needs about <b data-claim="nodes">61,000</b> decisions instead of 67 million tests.
+    </p>
+    <pre id="code8"></pre>
+  </div>
+  <div class="card">
+    <p class="stepn">Step 9 of 9</p>
+    <h3>The softmax version</h3>
+    <p>
+      Three short functions: one update, the energy it lowers, and attention as a transformer writes it. Subtracting the largest
+      score before <code>exp</code> changes nothing in the result and keeps the numbers from overflowing.
+      With sharpness 1/&radic;d, the first and the last function return the same numbers.
+    </p>
+    <pre id="code9"></pre>
+  </div>
+</section>
+
+<footer>
+  <p style="margin:0">
+    DLFromZero &middot; Day 86 &middot; Hopfield Networks. Invented letters, random pictures from fixed
+    seeds, every number recomputed by the code on this page.
+  </p>
+</footer>
+</div>
+
+<script>
+// ===== ENGINE:BEGIN =====
+// ======================================================================
+// HOPFIELD NETWORKS from zero. Pure logic: no page access, no clock,
+// and every random number comes from a seed.
+//
+// A state is a list of N neurons, each +1 (ink) or -1 (paper). Every pair
+// of neurons shares one weight W[i][j] = W[j][i], and W[i][i] = 0.
+//
+//   field of i   h_i = sum over j of W[i][j] s_j     what the others want
+//   update       s_i becomes the sign of h_i          (h_i = 0: no change)
+//   energy       E = -1/2 * sum over i, j of W[i][j] s_i s_j
+//
+// The Hebb weights are kept as whole numbers, so fields and energies are
+// whole numbers too and no rounding can hide a mistake.
+// ======================================================================
+const ENGINE = (() => {
+
+  // ------------------------------------------------------------ randomness
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffled(n, rnd) {
+    const a = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  // -------------------------------------------------------------- patterns
+  // 26 capital letters on a 10 x 10 grid, seven to a row, # is ink.
+  const SHEET = [
+    "...####... .#######.. ..######.. .######... .########. .########. ..######..",
+    "..##..##.. .##....##. .##....##. .##...##.. .########. .########. .##....##.",
+    ".##....##. .##....##. .##....... .##....##. .##....... .##....... .##.......",
+    ".##....##. .##....##. .##....... .##....##. .##....... .##....... .##.......",
+    ".##....##. .#######.. .##....... .##....##. .######... .######... .##..####.",
+    ".########. .#######.. .##....... .##....##. .######... .######... .##..####.",
+    ".########. .##....##. .##....... .##....##. .##....... .##....... .##....##.",
+    ".##....##. .##....##. .##....... .##....##. .##....... .##....... .##....##.",
+    ".##....##. .##....##. .##....##. .##...##.. .########. .##....... .##....##.",
+    ".##....##. .#######.. ..######.. .######... .########. .##....... ..######..",
+    ".##....##. ..######.. ....#####. .##....##. .##....... .##....##. .##....##.",
+    ".##....##. ..######.. ....#####. .##...##.. .##....... .###..###. .###...##.",
+    ".##....##. ....##.... ......##.. .##..##... .##....... .########. .####..##.",
+    ".##....##. ....##.... ......##.. .##.##.... .##....... .##.##.##. .####..##.",
+    ".########. ....##.... ......##.. .####..... .##....... .##.##.##. .##.##.##.",
+    ".########. ....##.... ......##.. .####..... .##....... .##....##. .##.##.##.",
+    ".##....##. ....##.... ......##.. .##.##.... .##....... .##....##. .##..####.",
+    ".##....##. ....##.... .##...##.. .##..##... .##....... .##....##. .##..####.",
+    ".##....##. ..######.. .##...##.. .##...##.. .########. .##....##. .##...###.",
+    ".##....##. ..######.. ..#####... .##....##. .########. .##....##. .##....##.",
+    "..######.. .#######.. ..######.. .#######.. ..######.. .########. .##....##.",
+    ".##....##. .##....##. .##....##. .##....##. .##....##. .########. .##....##.",
+    ".##....##. .##....##. .##....##. .##....##. .##....... ....##.... .##....##.",
+    ".##....##. .##....##. .##....##. .##....##. .###...... ....##.... .##....##.",
+    ".##....##. .#######.. .##....##. .#######.. ..#####... ....##.... .##....##.",
+    ".##....##. .######... .##....##. .######... ...#####.. ....##.... .##....##.",
+    ".##....##. .##....... .##.##.##. .##.##.... ......###. ....##.... .##....##.",
+    ".##....##. .##....... .##..####. .##..##... .......##. ....##.... .##....##.",
+    ".##....##. .##....... .##...##.. .##...##.. .##....##. ....##.... .##....##.",
+    "..######.. .##....... ..####.##. .##....##. ..######.. ....##.... ..######..",
+    ".##....##. .##....##. .##....##. .##....##. .########.",
+    ".##....##. .##....##. .##....##. .##....##. .########.",
+    ".##....##. .##....##. ..##..##.. ..##..##.. ......##..",
+    ".##....##. .##....##. ...####... ...####... .....##...",
+    ".##....##. .##....##. ....##.... ....##.... ....##....",
+    "..##..##.. .##.##.##. ....##.... ....##.... ...##.....",
+    "..##..##.. .##.##.##. ...####... ....##.... ..##......",
+    "..##..##.. .########. ..##..##.. ....##.... .##.......",
+    "...####... .###..###. .##....##. ....##.... .########.",
+    "....##.... .##....##. .##....##. ....##.... .########."
+  ];
+  const SIDE = 10, ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const GLYPHS = Array.from(ALPHABET, (_, k) => {
+    const s = new Int8Array(SIDE * SIDE), top = Math.floor(k / 7) * SIDE, left = (k % 7) * (SIDE + 1);
+    for (let r = 0; r < SIDE; r++) for (let c = 0; c < SIDE; c++) s[r * SIDE + c] = SHEET[top + r][left + c] === "#" ? 1 : -1;
+    return s;
+  });
+  const glyph = (ch) => GLYPHS[ALPHABET.indexOf(ch)];
+
+  // n coin flips. `ink` is the chance of +1.
+  function randomPattern(n, rnd, ink) {
+    const p = ink === undefined ? 0.5 : ink, s = new Int8Array(n);
+    for (let i = 0; i < n; i++) s[i] = rnd() < p ? 1 : -1;
+    return s;
+  }
+  const randomSet = (n, p, rnd, ink) => Array.from({ length: p }, () => randomPattern(n, rnd, ink));
+  // Flip exactly k different neurons.
+  function damaged(s, k, rnd) {
+    const out = s.slice(); for (const i of shuffled(s.length, rnd).slice(0, k)) out[i] = -out[i];
+    return out;
+  }
+  function overlap(a, b) { let m = 0; for (let i = 0; i < a.length; i++) m += a[i] * b[i]; return m; }
+  const wrongBits = (a, b) => (a.length - overlap(a, b)) / 2;
+
+  // --------------------------------------------------------------- storing
+  // Hebb's rule: for every picture, add +1 to the weight of two neurons that
+  // agree in it and -1 to the weight of two that differ.
+  function addPicture(W, x) {
+    const n = x.length;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j) W[i * n + j] += x[i] * x[j];
+  }
+  function hebb(patterns) {
+    const n = patterns[0].length, W = new Int32Array(n * n);
+    for (const x of patterns) addPicture(W, x);
+    return W;
+  }
+  // The projection rule: first work out how much the pictures overlap, then
+  // divide that out. Needs all pictures at once and no picture that is a
+  // combination of the others.
+  function projection(patterns) {
+    const n = patterns[0].length, p = patterns.length;
+    const G = patterns.map((a) => patterns.map((b) => overlap(a, b))), Y = solve(G, patterns.map((x) => Array.from(x)));
+    if (!Y) return null;
+    const W = new Float64Array(n * n);
+    for (let m = 0; m < p; m++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) W[i * n + j] += patterns[m][i] * Y[m][j];
+    for (let i = 0; i < n; i++) W[i * n + i] = 0;
+    return W;
+  }
+  // Solve G Y = B by elimination with row swaps. Returns null if G is singular.
+  function solve(G, B) {
+    const p = G.length, A = G.map((r, i) => r.concat(B[i]));
+    for (let c = 0; c < p; c++) {
+      let best = c; for (let r = c + 1; r < p; r++) if (Math.abs(A[r][c]) > Math.abs(A[best][c])) best = r;
+      if (Math.abs(A[best][c]) < 1e-9) return null;
+      const t = A[c]; A[c] = A[best]; A[best] = t;
+      for (let r = 0; r < p; r++) {
+        if (r === c || A[r][c] === 0) continue;
+        const f = A[r][c] / A[c][c]; for (let k = c; k < A[r].length; k++) A[r][k] -= f * A[c][k];
+      }
+    }
+    return A.map((r, i) => r.slice(p).map((v) => v / r[i]));
+  }
+
+  // -------------------------------------------------------------- recalling
+  function fieldOf(W, s, i) {
+    const n = s.length; let h = 0; for (let j = 0; j < n; j++) h += W[i * n + j] * s[j];
+    return h;
+  }
+  const fields = (W, s) => Float64Array.from(s, (_, i) => fieldOf(W, s, i));
+  function energy(W, s) {
+    let e = 0; for (let i = 0; i < s.length; i++) e -= s[i] * fieldOf(W, s, i) / 2;
+    return e;
+  }
+  // The neuron disagrees with its field. The tiny margin only matters for the
+  // projection rule, whose weights are fractions.
+  const unhappy = (s, h) => s * h < -1e-9;
+
+  // One neuron at a time, in the given order, again and again, until a whole
+  // round changes nothing. A flip changes the energy by -2 |h|, so it can only
+  // fall, and a finite list of states cannot fall for ever.
+  function settle(W, start, order) {
+    const n = start.length, s = start.slice(), h = fields(W, s), path = [energy(W, s)], flips = [];
+    let rounds = 0, quiet = false;
+    while (!quiet) {
+      quiet = true; rounds++;
+      for (let k = 0; k < n; k++) {
+        const i = order ? order[k] : k;
+        if (!unhappy(s[i], h[i])) continue;
+        s[i] = -s[i]; quiet = false; flips.push(i);
+        path.push(path[path.length - 1] - 2 * Math.abs(h[i]));
+        for (let j = 0; j < n; j++) h[j] += 2 * W[i * n + j] * s[i];
+      }
+    }
+    return { state: s, flips, path, rounds };
+  }
+  // All neurons at once. Stops at a state that repeats: after one step it is
+  // a resting state, after two it is a loop of two states.
+  function together(W, start, limit) {
+    const step = (s) => { const h = fields(W, s); return s.map((v, i) => (unhappy(v, h[i]) ? -v : v)); };
+    const same = (a, b) => a.every((v, i) => v === b[i]), path = [start.slice()];
+    for (let t = 0; t < (limit || 1000); t++) {
+      const now = path[path.length - 1], next = step(now);
+      if (same(next, now)) return { path, loop: 1 };
+      if (path.length > 1 && same(next, path[path.length - 2])) return { path, loop: 2 };
+      path.push(next);
+    }
+    return { path, loop: 0 };
+  }
+  const isStable = (W, s) => s.every((v, i) => !unhappy(v, fieldOf(W, s, i)));
+
+  // What did it settle on? A memory, the negative of one, a blend of three
+  // (every neuron takes the majority vote), or something else.
+  function identify(s, patterns, slack) {
+    const n = s.length, near = slack === undefined ? 0 : slack; let best = { wrong: Infinity };
+    patterns.forEach((x, k) => {
+      const w = wrongBits(s, x);
+      // if one picture is the negative of another, the state counts as a memory
+      if (w < best.wrong || (w === best.wrong && best.kind === "negative")) best = { kind: "memory", of: [k], signs: [1], wrong: w };
+      if (n - w < best.wrong) best = { kind: "negative", of: [k], signs: [-1], wrong: n - w };
+    });
+    if (best.wrong <= near) return best;
+    const p = patterns.length; let mix = { wrong: Infinity };
+    for (let a = 0; a < p; a++) for (let b = a + 1; b < p; b++) for (let c = b + 1; c < p; c++) for (let q = 0; q < 8; q++) {
+      const u = q & 1 ? -1 : 1, v = q & 2 ? -1 : 1, t = q & 4 ? -1 : 1; let w = 0;
+      for (let i = 0; i < n && w < mix.wrong; i++) if ((u * patterns[a][i] + v * patterns[b][i] + t * patterns[c][i]) * s[i] < 0) w++;
+      if (w < mix.wrong) mix = { kind: "blend", of: [a, b, c], signs: [u, v, t], wrong: w };
+    }
+    if (mix.wrong <= near) return mix;
+    return { kind: "other", of: best.of, signs: best.signs, wrong: best.wrong };
+  }
+
+  // --------------------------------------------------- every state, N small
+  // State number b: bit i set means neuron i is +1.
+  const stateOf = (b, n) => Int8Array.from({ length: n }, (_, i) => (b >> i & 1 ? 1 : -1));
+  // Walks all 2^n states. For each one: its energy, its unhappy neurons and
+  // where an all-at-once step leads. Then the exact chance that a start ends
+  // in each resting state when the next neuron to flip is drawn at random
+  // among the unhappy ones. A flip always lowers the energy, so going through
+  // the states from low to high means the answers needed are already there.
+  function census(W, n) {
+    const total = 1 << n, E = new Float64Array(total), wish = new Int32Array(total), rest = [];
+    for (let b = 0; b < total; b++) {
+      const s = stateOf(b, n), h = fields(W, s); let e = 0, u = 0;
+      for (let i = 0; i < n; i++) { e -= s[i] * h[i] / 2; if (unhappy(s[i], h[i])) u |= 1 << i; }
+      E[b] = e; wish[b] = u; if (!u) rest.push(b);
+    }
+    const col = new Map(rest.map((b, k) => [b, k])), K = rest.length, goes = new Float64Array(total * K);
+    const order = Array.from({ length: total }, (_, b) => b).sort((a, b) => E[a] - E[b] || a - b);
+    for (const b of order) {
+      if (!wish[b]) { goes[b * K + col.get(b)] = 1; continue; }
+      let c = 0; for (let i = 0; i < n; i++) if (wish[b] >> i & 1) c++;
+      for (let i = 0; i < n; i++) if (wish[b] >> i & 1) for (let k = 0; k < K; k++) goes[b * K + k] += goes[(b ^ 1 << i) * K + k] / c;
+    }
+    const share = rest.map((_, k) => { let t = 0; for (let b = 0; b < total; b++) t += goes[b * K + k]; return t / total; });
+    // all at once: follow the arrows until a state comes back
+    let looping = 0, longest = 0;
+    for (let b = 0; b < total; b++) {
+      const seen = new Map(); let x = b, t = 0;
+      while (!seen.has(x)) { seen.set(x, t++); x ^= wish[x]; }
+      const length = t - seen.get(x); if (length > 1) looping++; if (length > longest) longest = length;
+    }
+    return { E, wish, rest, share, goes, looping: looping / total, longest };
+  }
+
+  // -------------------------------------------------------- how many fit?
+  // One network: p random pictures of n coin flips. Each one is given back to
+  // the network, with a share `harm` of its neurons flipped first, and we look
+  // at what it settles on. Counted: perfect copies, and copies with at most 5%
+  // wrong. A generator, so that a page can pause between pictures.
+  function* trialSteps(n, p, seed, harm) {
+    const rnd = rng(seed), set = randomSet(n, p, rnd), W = new Int32Array(n * n), k = Math.round((harm || 0) * n);
+    for (const x of set) { addPicture(W, x); yield 0; }
+    let exact = 0, close = 0, wrong = 0;
+    for (const x of set) {
+      const w = wrongBits(settle(W, k ? damaged(x, k, rnd) : x).state, x);
+      if (w === 0) exact++;
+      if (w <= 0.05 * n) { close++; wrong += w / n; }
+      yield 0;
+    }
+    return { p, exact, close, wrong };
+  }
+  const finish = (gen) => { let r; do { r = gen.next(); } while (!r.done); return r.value; };
+  const trial = (n, p, seed, harm) => finish(trialSteps(n, p, seed, harm));
+  const allStable = (W, set) => set.every((x) => isStable(W, x));
+
+  // How many sets of letters can Hebb's rule hold without a single wrong
+  // pixel? There are 2^26 - 1 sets. Decide letter by letter: in or out. For a
+  // letter already in the set, `sum` is the field of one of its pixels, counted
+  // so that a negative number means the pixel flips. `best` is the most that
+  // the letters still undecided could add. If even that leaves the sum below 0,
+  // no set further down this road works, and the road is closed.
+  function* countSteps(patterns) {
+    const L = patterns.length, n = patterns[0].length, rows = [], found = new Array(L + 1).fill(0), seen = new Set(), at = [];
+    for (let i = 0; i < n; i++) {                  // pixels that always go together count once
+      const key = patterns.map((x) => x[i] * patterns[0][i]).join(); if (!seen.has(key)) { seen.add(key); at.push(i); }
+    }
+    patterns.forEach((a, k) => { for (const i of at) {
+      const gain = patterns.map((b, m) => (m === k ? 0 : a[i] * b[i] * overlap(a, b)) - 1), best = new Array(L + 1).fill(0);
+      for (let m = L - 1; m >= 0; m--) best[m] = best[m + 1] + Math.max(0, gain[m]);
+      rows.push({ gain, best });
+    } });
+    const Q = at.length, sums = Array.from({ length: L + 1 }, () => new Int32Array(rows.length)), chosen = [];
+    let examples = [], nodes = 0; sums[0].fill(n);
+    function* decide(t) {
+      const sum = sums[t], next = sums[t + 1]; if (++nodes % 64 === 0) yield nodes;
+      for (const k of chosen) for (let r = k * Q; r < (k + 1) * Q; r++) if (sum[r] + rows[r].best[t] < 0) return;
+      if (t === L) {
+        found[chosen.length]++;
+        if (!examples.length || chosen.length > examples[0].length) examples = [];
+        if (!examples.length || chosen.length === examples[0].length) examples.push(chosen.slice());
+        return;
+      }
+      for (let r = 0; r < rows.length; r++) next[r] = sum[r] + rows[r].gain[t];
+      chosen.push(t); yield* decide(t + 1); chosen.pop();
+      next.set(sum); yield* decide(t + 1);
+    }
+    yield* decide(0);
+    return { found, examples, nodes };
+  }
+  // The theory for endlessly many neurons. A resting state with a share d of
+  // wrong neurons sits next to each memory as long as sqrt(p / n) stays below
+  // the peak of this curve; the peak itself is the famous limit.
+  function erf(x) { let s = x, t = x; for (let k = 3; k < 400; k += 2) { t *= 2 * x * x / k; s += t; } return 2 / Math.sqrt(Math.PI) * Math.exp(-x * x) * s; }
+  function loadAt(x) { const g = erf(x) / (Math.SQRT2 * x) - Math.sqrt(2 / Math.PI) * Math.exp(-x * x); return g * g; }
+  const wrongAt = (x) => (1 - erf(x)) / 2;
+  function limit() {
+    let lo = 1, hi = 3; for (let k = 0; k < 200; k++) { const a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3; if (loadAt(a) < loadAt(b)) lo = a; else hi = b; }
+    return { load: loadAt((lo + hi) / 2), wrong: wrongAt((lo + hi) / 2), x: (lo + hi) / 2 };
+  }
+  // Share of wrong neurons the theory expects at a load below the limit.
+  function expectedWrong(load) {
+    const top = limit(); if (load > top.load) return NaN;
+    let lo = top.x, hi = 5; for (let k = 0; k < 100; k++) { const m = (lo + hi) / 2; if (loadAt(m) > load) lo = m; else hi = m; }
+    return wrongAt(hi);
+  }
+
+  // ------------------------------------------------------- the softmax net
+  // Nothing is added up into weights. The pictures themselves are kept, the
+  // cue is compared with each, and softmax turns the scores into shares.
+  function softmax(v) {
+    const top = Math.max(...v), e = v.map((x) => Math.exp(x - top)), t = e.reduce((a, b) => a + b, 0);
+    return e.map((x) => x / t);
+  }
+  function recallSoft(patterns, state, beta) {
+    const p = softmax(patterns.map((x) => beta * overlap(x, state))), out = new Float64Array(state.length);
+    patterns.forEach((x, k) => { for (let i = 0; i < out.length; i++) out[i] += p[k] * x[i]; });
+    return { state: out, shares: p };
+  }
+  // Update again and again until no number moves by more than a millionth.
+  function settleSoft(patterns, start, beta, limit) {
+    const path = [Float64Array.from(start)], shares = [];
+    for (let t = 0; t < (limit || 1000); t++) {
+      const r = recallSoft(patterns, path[t], beta); path.push(r.state); shares.push(r.shares);
+      if (r.state.every((v, i) => Math.abs(v - path[t][i]) < 1e-6)) break;
+    }
+    return { path, shares };
+  }
+  // Ramsauer et al. 2020, equation 2, without its constant terms.
+  function energySoft(patterns, state, beta) {
+    const v = patterns.map((x) => beta * overlap(x, state)), top = Math.max(...v);
+    return overlap(state, state) / 2 - (top + Math.log(v.reduce((a, x) => a + Math.exp(x - top), 0))) / beta;
+  }
+  // Attention as in a transformer: softmax(Q K^T / sqrt(d)) V.
+  function attention(Q, K, V) {
+    const d = K[0].length;
+    return Q.map((q) => { const a = softmax(K.map((k) => overlap(q, k) / Math.sqrt(d))); return Array.from(V[0], (_, j) => a.reduce((t, w, m) => t + w * V[m][j], 0)); });
+  }
+  const signs = (v) => Int8Array.from(v, (x) => (x > 0 ? 1 : -1));
+  function closest(patterns, state) {
+    let best = 0, top = -Infinity; patterns.forEach((x, k) => { const m = overlap(x, state); if (m > top) { top = m; best = k; } });
+    return best;
+  }
+
+  // ------------------------------------------------- the stored experiments
+  // Each returns the raw counts of one repeat; the page shows the averages.
+  // Start from noise: what does the network make of it?
+  function fromNoise(n, p, seed, starts) {
+    const rnd = rng(seed), set = randomSet(n, p, rnd), W = hebb(set), out = { memory: 0, negative: 0, blend: 0, other: 0, loop: 0 };
+    for (let r = 0; r < starts; r++) {
+      const x = randomPattern(n, rnd);
+      out[identify(settle(W, x, shuffled(n, rnd)).state, set, 0.05 * n).kind]++;
+      if (together(W, x).loop === 2) out.loop++;
+    }
+    return out;
+  }
+  // The same question for 12 neurons, answered exactly by the census.
+  function exactly(n, p, seed) {
+    const set = randomSet(n, p, rng(seed)), c = census(hebb(set), n), out = { memory: 0, negative: 0, blend: 0, other: 0, loop: c.looping, rest: c.rest.length };
+    c.rest.forEach((b, k) => { out[identify(stateOf(b, n), set).kind] += c.share[k]; });
+    return out;
+  }
+  // All 26 letters stored, 20 of the 100 pixels flipped, one cue per letter.
+  function softLetters(beta, seed) {
+    const rnd = rng(seed); let once = 0, settled = 0, updates = 0;
+    GLYPHS.forEach((x) => {
+      const { path } = settleSoft(GLYPHS, damaged(x, 20, rnd), beta);
+      if (wrongBits(signs(path[1]), x) === 0) once++;
+      if (wrongBits(signs(path[path.length - 1]), x) === 0) settled++;
+      updates += path.length - 1;
+    });
+    return { once, settled, updates };
+  }
+  // p random pictures of n pixels in the softmax net, one update, sharpness 1.
+  function* softRandom(n, p, flips, cues, seed) {
+    const rnd = rng(seed), set = []; let right = 0, lookup = 0;
+    for (let k = 0; k < p; k++) { set.push(randomPattern(n, rnd)); if (k % 200 === 0) yield 0; }
+    for (let r = 0; r < cues; r++) {
+      const k = Math.floor(rnd() * p), cue = damaged(set[k], flips, rnd);
+      if (wrongBits(signs(recallSoft(set, cue, 1).state), set[k]) === 0) right++;
+      if (wrongBits(set[closest(set, cue)], set[k]) === 0) lookup++;
+      yield 0;
+    }
+    return { right, lookup, cues };
+  }
+
+  return {
+    rng, shuffled, SHEET, SIDE, ALPHABET, GLYPHS, glyph, randomPattern, randomSet, damaged, overlap, wrongBits,
+    addPicture, hebb, projection, solve, fieldOf, fields, energy, unhappy, settle, together, isStable, identify, stateOf, census,
+    trialSteps, finish, trial, allStable, countSteps, erf, loadAt, wrongAt, limit, expectedWrong, softmax, recallSoft, settleSoft, energySoft, attention, signs, closest,
+    fromNoise, exactly, softLetters, softRandom
+  };
+})();
+// ===== ENGINE:END =====
+</script>
+
+<script>
+const el = (id) => document.getElementById(id);
+function showTab(name) {
+  for (const t of ["look", "und", "build"]) el(t).classList.toggle("hidden", t !== name);
+  el("tabLook").classList.toggle("tab-active", name === "look");
+  el("tabUnd").classList.toggle("tab-active", name === "und");
+  el("tabBuild").classList.toggle("tab-active", name === "build");
+  window.scrollTo(0, 0);
+  if (name === "look") drawCharts();
+}
+function table(id, head, rows) {
+  el(id).innerHTML = "<tr>" + head.map((h) => "<th>" + h + "</th>").join("") + "</tr>" +
+    rows.map((r) => "<tr" + (r.cls ? ' class="' + r.cls + '"' : "") + ">" + r.cells.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("");
+}
+const fmt = (x, k) => Number(x).toFixed(k === undefined ? 2 : k);
+const pct = (x) => fmt(x, 1) + "%";
+const whole = (x) => Math.round(x).toLocaleString("en-US").replace("-", "−");
+const tile = (label, big, small) => '<div class="tile"><p class="lbl">' + label + '</p><p class="big">' + big + '</p><p class="s">' + small + "</p></div>";
+const INK = "#0f172a", SUB = "#64748b", GRID = "#e2e8f0";
+const CONE = "#e8590c", CMANY = "#257de0", CPROOF = "#00a383", CFOUR = "#7c3aed";
+const E = ENGINE, LETTERS = E.GLYPHS;
+
+// Averages over many seeded runs, copied here from one full run of the
+// functions in the engine (trial, exactly, fromNoise, softLetters, softRandom).
+// A pair is [average in %, standard error over the repeats].
+const RECORDED = {
+  "loads": [0.036,0.05,0.072,0.1,0.11,0.12,0.13,0.138,0.15,0.16,0.18,0.2],
+  "cap": [
+    {"n":100,"nets":400,"p":[4,5,7,10,11,12,13,14,15,16,18,20],"close":[[100,0],[100,0],[100,0],[99.6,0.121],[98.75,0.1869],[97.9583,0.2415],[95.5192,0.3567],[94.1429,0.4212],[90.8167,0.5094],[88.2656,0.5725],[79.625,0.6845],[69.675,0.7693]],"exact":[[100,0],[100,0],[99.9286,0.0504],[96.925,0.3236],[93.7273,0.4218],[90.6667,0.5007],[83.6346,0.6259],[79.8393,0.6633],[72,0.7262],[67.0781,0.7425],[53.1389,0.7237],[40.6125,0.6741]],"wrong":[0,0,0.0014,0.0489,0.0918,0.138,0.2412,0.2944,0.4181,0.4679,0.6705,0.8942],"all":[100,100,99.5,77.5,54.5,38.25,14.25,8,1,0.25,0,0]},
+    {"n":300,"nets":120,"p":[11,15,22,30,33,36,39,41,45,48,54,60],"close":[[100,0],[100,0],[100,0],[99.75,0.0805],[99.2677,0.1563],[97.9398,0.2471],[95.6197,0.3452],[93.1098,0.4346],[86.2407,0.656],[79.3229,0.7524],[60.1235,0.9845],[37.1944,0.8915]],"exact":[[100,0],[99.9444,0.0556],[97.9545,0.2939],[84.8611,0.5916],[76.6919,0.7224],[66.7824,0.7309],[54.4017,0.8109],[46.5041,0.7436],[32.6852,0.7351],[25.4861,0.6911],[12.3148,0.4621],[5.0833,0.2711]],"wrong":[0,0.0002,0.0091,0.0976,0.1715,0.265,0.4137,0.51,0.7291,0.8855,1.2006,1.5312],"all":[100,99.1667,65,0,0,0,0,0,0,0,0,0]},
+    {"n":1000,"nets":40,"p":[36,50,72,100,110,120,130,138,150,160,180,200],"close":[[100,0],[100,0],[100,0],[99.975,0.025],[99.9091,0.0437],[99.5208,0.0783],[96.6538,0.2441],[91.4493,0.4743],[76.5167,0.9372],[58.3125,1.1416],[19.9167,0.7318],[3.3125,0.2433]],"exact":[[100,0],[99.65,0.1412],[92.5,0.5115],[53.65,0.9511],[36,0.6803],[20.3333,0.6803],[10.9038,0.4414],[5.779,0.4106],[2,0.1786],[0.75,0.1346],[0.0417,0.0234],[0,0]],"wrong":[0,0.0004,0.0091,0.0992,0.1877,0.3444,0.5706,0.7792,1.1205,1.368,1.7773,1.9966],"all":[100,85,0,0,0,0,0,0,0,0,0,0]}
+  ],
+  "harm": [
+    {"p":20,"close":[[100,0],[100,0],[100,0],[100,0],[100,0],[100,0],[100,0],[100,0],[100,0],[63.75,2.4569],[0,0]]},
+    {"p":50,"close":[[100,0],[100,0],[100,0],[100,0],[100,0],[100,0],[100,0],[99.5,0.1987],[71.6,1.7508],[1.8,0.3811],[0,0]]},
+    {"p":100,"close":[[99.95,0.05],[99.95,0.05],[99.95,0.05],[99.9,0.0688],[99.8,0.0918],[96.95,0.4838],[70.25,1.1306],[11.65,0.6377],[0,0],[0,0],[0,0]]},
+    {"p":138,"close":[[91.9565,0.7264],[90.7971,0.8413],[87.3551,0.9715],[78.2609,1.2441],[54.529,1.4026],[16.7029,0.8789],[1.2681,0.1958],[0.0362,0.0362],[0,0],[0,0],[0,0]]}
+  ],
+  "sets": [
+    {"ink":0.5,"all":[100,100,100,100,99.9,99.8,98.9,95.9,86.9,76.2,54.4,36.6,16.5,8.2,2,0.5,0,0,0,0]},
+    {"ink":0.42,"all":[100,100,100,100,100,99.7,98.3,93.3,81.5,66.5,44,27.8,11.2,5.3,1,0.3,0,0,0,0]}
+  ],
+  "noise": [
+    {"p":1,"memory":[50.1,1.1866],"negative":[49.9,1.1866],"blend":[0,0],"other":[0,0],"loop":[8.05,0.6936]},
+    {"p":2,"memory":[50.15,1.0435],"negative":[49.85,1.0435],"blend":[0,0],"other":[0,0],"loop":[10.6,1.7329]},
+    {"p":3,"memory":[40.6,1.0916],"negative":[39.6,1.2338],"blend":[19.8,1.1222],"other":[0,0],"loop":[1.05,0.2379]},
+    {"p":5,"memory":[33.8,1.1915],"negative":[33.15,1.1424],"blend":[22.95,1.0368],"other":[10.1,0.7283],"loop":[0.65,0.1567]},
+    {"p":7,"memory":[29.9,1.0301],"negative":[29.2,1.2004],"blend":[18.6,1.0453],"other":[22.3,1.2894],"loop":[2.15,0.3274]},
+    {"p":10,"memory":[23.35,1.2029],"negative":[21.8,1.0377],"blend":[12.6,1.4931],"other":[42.25,1.8088],"loop":[5.25,0.7994]},
+    {"p":14,"memory":[7.25,0.7865],"negative":[9,0.7214],"blend":[6.9,1.9608],"other":[76.85,2.1042],"loop":[10.4,1.0958]}
+  ],
+  "exact": [
+    {"p":1,"memory":[50,0],"negative":[50,0],"blend":[0,0],"other":[0,0],"loop":[22.5586,0],"rest":2},
+    {"p":2,"memory":[50,0],"negative":[50,0],"blend":[0,0],"other":[0,0],"loop":[26.1021,1.9295],"rest":4},
+    {"p":3,"memory":[44.5088,0.682],"negative":[44.5088,0.682],"blend":[10.9824,1.364],"other":[0,0],"loop":[35.4685,0.9263],"rest":7.41},
+    {"p":4,"memory":[34.8659,0.8518],"negative":[34.8659,0.8518],"blend":[30.0784,1.7055],"other":[0.1898,0.0841],"loop":[26.1033,1.5048],"rest":10.96},
+    {"p":5,"memory":[28.3683,1.2165],"negative":[28.3683,1.2165],"blend":[43.2633,2.4331],"other":[0,0],"loop":[35.2002,1.4073],"rest":8.27},
+    {"p":6,"memory":[27.4816,1.1547],"negative":[27.1302,1.1426],"blend":[45.1893,2.2713],"other":[0.1989,0.0729],"loop":[21.1702,1.3755],"rest":12.24}
+  ],
+  "soft": [
+    {"beta":0.02,"once":[0,0],"settled":[0,0],"updates":10.7942},
+    {"beta":0.05,"once":[1.7308,0.5903],"settled":[0,0],"updates":19.2423},
+    {"beta":0.07,"once":[21.7308,1.4572],"settled":[0,0],"updates":28.2038},
+    {"beta":0.1,"once":[62.5,1.7172],"settled":[27.5,0.699],"updates":26.3846},
+    {"beta":0.15,"once":[89.8077,0.9776],"settled":[75.9615,0.6161],"updates":20.1173},
+    {"beta":0.2,"once":[95.1923,0.9202],"settled":[91.9231,0.6177],"updates":11.1327},
+    {"beta":0.3,"once":[97.1154,0.6161],"settled":[97.8846,0.5903],"updates":5.6596},
+    {"beta":0.5,"once":[97.1154,0.6161],"settled":[98.0769,0.5919],"updates":3.7423},
+    {"beta":1,"once":[97.1154,0.6161],"settled":[98.0769,0.5919],"updates":2.6942},
+    {"beta":2,"once":[97.1154,0.6161],"settled":[98.0769,0.5919],"updates":2.1865}
+  ],
+  "big": [
+    {"p":10,"flips":20,"right":200,"lookup":200,"cues":200},
+    {"p":100,"flips":20,"right":200,"lookup":200,"cues":200},
+    {"p":1000,"flips":20,"right":200,"lookup":200,"cues":200},
+    {"p":10000,"flips":20,"right":200,"lookup":200,"cues":200},
+    {"p":10000,"flips":30,"right":121,"lookup":147,"cues":200}
+  ],
+  "rule": {"hebb":[0,0],"projection":[20.9615,1.6852],"projection10":[69.8077,1.7487]}
+};
+
+// ------------------------------------------------------------ a line chart
+// spec: x[], series[{name,color,y[],se[],dash,width,bare}], y0,y1,yTicks, yText, even, marks
+const CHARTS = {};
+function lineChart(id, spec) { CHARTS[id] = spec; paintChart(id); }
+function drawCharts() { for (const id of Object.keys(CHARTS)) paintChart(id); }
+function paintChart(id) {
+  const s = CHARTS[id], box = el(id), W = Math.max(260, box.clientWidth || 640), H = s.height || 260;
+  const L = 48, R = 18, T = 12, B = 40, xs = s.x;
+  const at = (v) => L + (W - L - R) * (v - xs[0]) / (xs[xs.length - 1] - xs[0] || 1);
+  const fx = (i) => (s.even ? L + (W - L - R) * i / (xs.length - 1) : at(xs[i]));
+  const fy = (v) => H - B - (H - T - B) * (Math.min(s.y1, Math.max(s.y0, v)) - s.y0) / (s.y1 - s.y0);
+  let o = "", lastX = -99;
+  for (const t of s.yTicks) o += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + fy(t).toFixed(1) + '" y2="' + fy(t).toFixed(1) + '" stroke="' + GRID + '"/><text x="' + (L - 7) + '" y="' + (fy(t) + 4).toFixed(1) + '" font-size="12" text-anchor="end" fill="' + SUB + '">' + s.yText(t) + "</text>";
+  xs.forEach((v, i) => { if ((s.xShow && !s.xShow(v)) || fx(i) - lastX < 30) return; lastX = fx(i); o += '<text x="' + fx(i).toFixed(1) + '" y="' + (H - B + 17) + '" font-size="12" text-anchor="middle" fill="' + SUB + '">' + s.xText(v) + "</text>"; });
+  o += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 5) + '" font-size="12" text-anchor="middle" fill="' + SUB + '">' + s.xLabel + "</text>";
+  for (const m of s.marks || []) {
+    const x = s.even ? fx(xs.indexOf(m.x)) : at(m.x), right = x > W * 0.75;
+    o += '<line x1="' + x.toFixed(1) + '" x2="' + x.toFixed(1) + '" y1="' + T + '" y2="' + (H - B) + '" stroke="#94a3b8" stroke-dasharray="4 3"/><text x="' + (x + (right ? -6 : 6)).toFixed(1) + '" y="' + (m.low ? H - B - 8 : T + 11) + '" font-size="12" text-anchor="' + (right ? "end" : "start") + '" fill="#334155">' + m.label + "</text>";
+  }
+  const line = (q, k) => q.y.map((v, i) => fx(i).toFixed(1) + "," + fy(k ? v + k * q.se[i] : v).toFixed(1));
+  for (const q of s.series) if (q.se) o += '<polygon fill="' + q.color + '" opacity="0.14" points="' + line(q, 1).concat(line(q, -1).reverse()).join(" ") + '"/>';
+  for (const q of s.series) {
+    o += '<polyline fill="none" stroke="' + q.color + '" stroke-width="' + (q.width || 2) + '"' + (q.dash ? ' stroke-dasharray="' + q.dash + '"' : "") + ' stroke-linejoin="round" stroke-linecap="round" points="' + line(q, 0).join(" ") + '"/>';
+    if (xs.length <= 14 && !q.bare) q.y.forEach((v, i) => { o += '<circle cx="' + fx(i).toFixed(1) + '" cy="' + fy(v).toFixed(1) + '" r="4" fill="' + q.color + '" stroke="#fff" stroke-width="2"/>'; });
+  }
+  o += '<line class="cross" x1="0" x2="0" y1="' + T + '" y2="' + (H - B) + '" stroke="' + INK + '" opacity="0"/>';
+  box.innerHTML = '<div class="legend">' + s.series.map((q) => '<span><i style="background:' + (q.dash ? "repeating-linear-gradient(90deg," + q.color + " 0 5px,transparent 5px 8px)" : q.color) + '"></i>' + q.name + "</span>").join("") + '</div><svg viewBox="0 0 ' + W + " " + H + '" style="height:' + H + 'px" role="img" aria-label="' + s.aria + '">' + o + '</svg><div class="tip"></div>';
+  const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), cross = box.querySelector(".cross");
+  svg.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width; let k = 0;
+    xs.forEach((_, i) => { if (Math.abs(fx(i) - px) < Math.abs(fx(k) - px)) k = i; });
+    cross.setAttribute("x1", fx(k)); cross.setAttribute("x2", fx(k)); cross.setAttribute("opacity", "0.35");
+    tip.innerHTML = "<b>" + s.xTip(xs[k]) + "</b><br>" + s.series.map((q) => '<i style="background:' + q.color + '"></i>' + s.tip(q.y[k], q, k) + " " + q.name).join("<br>");
+    tip.style.display = "block";
+    const w = tip.offsetWidth, x = fx(k) * r.width / W;
+    tip.style.left = Math.max(0, Math.min(r.width - w, x + (x > r.width / 2 ? -w - 10 : 10))) + "px";
+    tip.style.top = (svg.getBoundingClientRect().top - box.getBoundingClientRect().top + 10) + "px";
+  });
+  svg.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("opacity", "0"); });
+}
+let resizeT = 0;
+window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(drawCharts, 120); });
+const bars = (rows) => rows.map(([name, v, color]) => '<div class="hb"><span>' + name + '</span><div class="track"><div style="width:' + Math.max(0, Math.min(100, v)).toFixed(2) + "%;background:" + color + '"></div></div><b>' + pct(v) + "</b></div>").join("");
+
+// ------------------------------------------------- long work, in slices
+// At most about 14 ms at a time, then the page gets its turn.
+function inSlices(gen, onStep, done) {
+  (function go() {
+    const t0 = performance.now(); let r;
+    do { r = gen.next(); } while (!r.done && performance.now() - t0 < 14);
+    if (r.done) done(r.value); else { onStep(r.value); setTimeout(go, 0); }
+  })();
+}
+
+// ------------------------------------------------------------ small pictures
+// Values from -1 (paper) to +1 (ink), drawn as grey squares, row by row.
+const PAPER = [226, 232, 240], DARK = [15, 23, 42];
+function shade(v) { const t = (Math.max(-1, Math.min(1, v)) + 1) / 2; return "rgb(" + PAPER.map((p, i) => Math.round(p + t * (DARK[i] - p))).join() + ")"; }
+function pixels(s, wide) {
+  let o = ""; for (let i = 0; i < s.length; i++) o += '<rect x="' + (i % wide + 0.03).toFixed(2) + '" y="' + (Math.floor(i / wide) + 0.03).toFixed(2) + '" width="0.94" height="0.94" fill="' + shade(s[i]) + '"/>';
+  return o;
+}
+const pic = (s, label, wide) => { const w = wide || 10; return '<svg viewBox="0 0 ' + w + " " + s.length / w + '" role="img" aria-label="' + label + '">' + pixels(s, w) + "</svg>"; };
+const figure = (s, label, text, wide) => '<figure><div class="frame">' + pic(s, label, wide) + "</div><figcaption>" + text + "</figcaption></figure>";
+
+// ------------------------------------------------------- panel 1: the pad
+const SETS = { fit: "JKNST", clash: "EFL", all: E.ALPHABET, r10: 10, r20: 20 };
+const P = { set: [], names: [], W: null, cue: null, state: null, from: 0, seed: 86, path: [], timer: 0, pen: 44, busy: false, drawn: false, note: "" };
+const calm = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const rule = () => el("pgRule").value, together = () => el("pgOrder").value === "all";
+function loadSet() {
+  const pick = SETS[el("pgSet").value];
+  if (typeof pick === "number") { P.set = E.randomSet(100, pick, E.rng(pick)); P.names = P.set.map((_, k) => "random picture " + (k + 1)); }
+  else { P.names = Array.from(pick, (c) => "the letter " + c); P.set = Array.from(pick, E.glyph); }
+  P.from = 1; makeWeights(); newCue("flip");
+}
+function makeWeights() { P.W = rule() === "soft" ? null : E[rule()](P.set); el("pgOrder").disabled = rule() === "soft"; }
+function newCue(how) {
+  const rnd = E.rng(P.seed++), base = P.set[P.from], name = P.names[P.from]; stop(); P.drawn = how === "noise";
+  if (how === "flip") { P.cue = E.damaged(base, 20, rnd); P.note = "The cue is " + name + " with 20 pixels flipped."; }
+  if (how === "erase") { P.cue = base.map((v, i) => (i >= 50 ? -1 : v)); P.note = "The cue is " + name + " with the lower half erased."; }
+  if (how === "noise") { P.cue = E.randomPattern(100, rnd); P.note = "The cue is pure noise."; }
+  if (how === "whole") { P.cue = base.slice(); P.note = "The cue is " + name + ", undamaged."; }
+  rest();
+}
+function rest() { P.state = P.cue.slice(); P.path = [energyNow(P.state)]; drawPad(); say(P.note + " Press &ldquo;Let it settle&rdquo;."); }
+function energyNow(s) { return rule() === "soft" ? E.energySoft(P.set, s, 1) : E.energy(P.W, s); }
+const say = (t) => { el("pgSay").innerHTML = t; };
+function stop() { clearTimeout(P.timer); P.busy = false; el("pgRun").textContent = "Let it settle"; }
+function drawPad() {
+  const i = P.pen; el("pad").innerHTML = pixels(P.state, 10) + '<rect class="pen" x="' + (i % 10) + '" y="' + Math.floor(i / 10) + '" width="1" height="1" fill="none" stroke="' + CONE + '" stroke-width="0.12"/>';
+  const match = P.set.map((x) => E.overlap(x, P.state)), top = Math.max(...match), soft = rule() === "soft";
+  el("pgStored").innerHTML = P.set.map((x, k) => '<button class="th" data-k="' + k + '" aria-pressed="' + (k === P.from) + '" aria-label="Damage ' + P.names[k] + '">' + pic(x, P.names[k]) + "<span" + (match[k] === top ? ' class="top"' : "") + ">" + Math.round((100 + match[k]) / 2) + "</span></button>").join("");
+  const p = P.path, W = 300, H = 120, lo = Math.min(...p), hi = Math.max(...p), y = (v) => 12 + (H - 26) * (hi - v) / (hi - lo || 1), x = (k) => 8 + (W - 16) * k / Math.max(1, p.length - 1);
+  const num = (v) => (rule() === "hebb" ? whole(v) : fmt(v, 1).replace("-", "−"));
+  el("pgEnergy").innerHTML = '<polyline fill="none" stroke="' + CMANY + '" stroke-width="2.5" points="' + p.map((v, k) => x(k).toFixed(1) + "," + y(v).toFixed(1)).join(" ") + '"/><circle cx="' + x(p.length - 1).toFixed(1) + '" cy="' + y(p[p.length - 1]).toFixed(1) + '" r="4.5" fill="' + CMANY + '" stroke="#fff" stroke-width="2"/>';
+  const k = p.length - 1, unit = soft || together() ? (k === 1 ? " update" : " updates") + " of the whole picture" : k === 1 ? " flip" : " flips";
+  el("pgE").innerHTML = "Energy <b>" + num(p[k]) + "</b>, started at " + num(p[0]) + " &middot; " + k + unit;
+}
+function verdict(s, loop, n) {
+  if (loop) return '<b class="warn">It never settles.</b> All neurons answer at the same moment and the picture jumps between two states for ever.';
+  const soft = rule() === "soft", r = E.identify(soft ? E.signs(s) : s, P.set), nm = (k) => P.names[k], minus = (k, i) => (r.signs[i] < 0 ? "the negative of " : "") + nm(k);
+  const how = "Settled after " + n + (soft || together() ? (n === 1 ? " update" : " updates") : n === 1 ? " flip" : " flips");
+  if (r.kind === "memory") return how + ': <b class="ok">' + nm(r.of[0]) + ", every pixel right</b>" + (P.from === r.of[0] || P.drawn ? "." : ', <b class="warn">but the cue was made from ' + nm(P.from) + "</b>.");
+  if (r.kind === "negative") return how + ': <b class="warn">the negative of ' + nm(r.of[0]) + "</b>. Nobody stored it, but it has exactly the same energy as the original.";
+  if (r.kind === "blend") return how + ': <b class="warn">a blend nobody stored</b>, the pixel by pixel majority of ' + r.of.map(minus).join(", ").replace(/, ([^,]*)$/, " and $1") + ".";
+  return how + ': <b class="warn">none of the stored pictures</b>. The closest is ' + minus(r.of[0], 0) + ", with " + r.wrong + " of 100 pixels different.";
+}
+function run() {
+  if (P.busy) { stop(); return; }
+  const start = P.state.slice(); let frames, energies = null, loop = false, wait = 30;
+  if (rule() === "soft") { frames = E.settleSoft(P.set, start, 1).path; wait = 450; }
+  else if (together()) { const r = E.together(P.W, start); frames = r.path; loop = r.loop === 2; wait = 350; if (loop) { const [a, b] = r.path.slice(-2); frames = frames.concat([a, b, a, b, a, b]); } }
+  else { const r = E.settle(P.W, start, E.shuffled(100, E.rng(P.seed++))); let s = start; frames = [s]; for (const i of r.flips) { s = s.slice(); s[i] = -s[i]; frames.push(s); } energies = r.path; }
+  if (!energies) energies = frames.map(energyNow);
+  const total = frames.length - 1, done = () => { stop(); P.state = frames[total]; P.path = energies; drawPad(); say(verdict(P.state, loop, total)); };
+  if (calm() || total < 1) { done(); return; }
+  P.busy = true; el("pgRun").textContent = "Stop"; say("Settling."); let k = 0;
+  (function next() { k++; if (k >= total) { done(); return; } P.state = frames[k]; P.path = energies.slice(0, k + 1); drawPad(); P.timer = setTimeout(next, wait); })();
+}
+function paint(i) {
+  stop(); P.pen = i; P.cue = rule() === "soft" ? E.signs(P.state) : P.state.slice(); P.cue[i] = -P.cue[i];
+  P.drawn = true; P.note = "The cue is what you drew."; rest();
+}
+el("pad").addEventListener("pointerdown", (e) => {
+  const r = el("pad").getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / r.width * 10), q = Math.floor((e.clientY - r.top) / r.height * 10);
+  if (c >= 0 && c < 10 && q >= 0 && q < 10) paint(q * 10 + c);
+});
+el("pad").addEventListener("keydown", (e) => {
+  const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (move) { const c = Math.min(9, Math.max(0, P.pen % 10 + move[0])), r = Math.min(9, Math.max(0, Math.floor(P.pen / 10) + move[1])); P.pen = r * 10 + c; drawPad(); e.preventDefault(); }
+  if (e.key === " " || e.key === "Enter") { paint(P.pen); e.preventDefault(); }
+});
+el("pgStored").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-k]"); if (!b) return;
+  P.from = +b.dataset.k; newCue("flip"); el("pgStored").querySelector('[data-k="' + P.from + '"]').focus();
+});
+for (const b of document.querySelectorAll("[data-cue]")) b.addEventListener("click", () => newCue(b.dataset.cue));
+el("pgRun").addEventListener("click", run);
+el("pgBack").addEventListener("click", () => { stop(); rest(); });
+el("pgSet").addEventListener("change", loadSet);
+for (const id of ["pgRule", "pgOrder"]) el(id).addEventListener("change", () => { stop(); makeWeights(); rest(); });
+
+// ------------------------------------------------------- panel 2: how many
+const CAPCOL = { 100: CONE, 300: CFOUR, 1000: CMANY };
+let CAPHOW = "close";
+function drawCapacity() {
+  const R = RECORDED, x = R.loads, lim = E.limit();
+  lineChart("capChart", {
+    x, xText: (v) => fmt(v, 2), xTip: (v) => v + " pictures per neuron", xLabel: "pictures stored, divided by the number of neurons", xShow: (v) => [0.05, 0.1, 0.15, 0.2].includes(v),
+    y0: 0, y1: 100, yTicks: [0, 25, 50, 75, 100], yText: (v) => v + "%", height: 300, aria: "Share of pictures recalled by load", tip: (v, s, k) => pct(v) + " &plusmn; " + fmt(s.se[k], 1), marks: [{ x: 0.138, label: "0.138" }],
+    series: R.cap.map((c) => ({ name: c.n.toLocaleString("en-US") + " neurons", color: CAPCOL[c.n], y: c[CAPHOW].map((p) => p[0]), se: c[CAPHOW].map((p) => p[1]) }))
+  });
+  for (const b of document.querySelectorAll("[data-how]")) b.setAttribute("aria-pressed", String(b.dataset.how === CAPHOW));
+  const c = R.cap.find((q) => q.n === 1000), i = x.indexOf(0.138);
+  el("capTiles").innerHTML = tile("At most 5% wrong", pct(c.close[i][0]), "of 138 pictures in 1,000 neurons") + tile("Every neuron right", pct(c.exact[i][0]), "of the same 138 pictures") + tile("Theory, endless neurons", fmt(lim.load, 4), "pictures per neuron at most, with " + pct(100 * lim.wrong) + " of every picture wrong");
+  el("capNote").innerHTML = "Every picture is given to the network undamaged, so this only asks whether it stays put. Averages over " + R.cap.map((q) => q.nets + " networks of " + q.n.toLocaleString("en-US")).join(", ") + " neurons. The bands are one standard error.";
+}
+for (const b of document.querySelectorAll("[data-how]")) b.addEventListener("click", () => { CAPHOW = b.dataset.how; drawCapacity(); });
+let capSeed = 5000;
+el("capRun").addEventListener("click", () => {
+  const n = +el("capN").value, load = RECORDED.loads[+el("capL").value], p = Math.round(load * n), seed = ++capSeed, box = el("capOut"); el("capRun").disabled = true;
+  inSlices(E.trialSteps(n, p, seed, 0), () => { box.textContent = "Storing and recalling " + p + " pictures."; }, (r) => {
+    const c = RECORDED.cap.find((q) => q.n === n), i = RECORDED.loads.indexOf(load); el("capRun").disabled = false;
+    box.textContent = "New network, seed " + seed + ": " + r.close + " of " + p + " pictures came back with at most 5% wrong (" + pct(100 * r.close / p) + "), " + r.exact + " without a single error (" + pct(100 * r.exact / p) + "). The stored averages are " + pct(c.close[i][0]) + " and " + pct(c.exact[i][0]) + ".";
+  });
+});
+const loadLabel = () => { const l = RECORDED.loads[+el("capL").value]; el("capLV").textContent = l + " · " + Math.round(l * +el("capN").value) + " pictures"; };
+el("capL").addEventListener("input", loadLabel); el("capN").addEventListener("input", loadLabel);
+function drawHarm() {
+  const col = [CPROOF, CMANY, CFOUR, CONE];
+  lineChart("harmChart", {
+    x: Array.from({ length: 11 }, (_, k) => 5 * k), xText: (v) => v + "%", xTip: (v) => v + "% of the neurons flipped", xLabel: "damage to the cue", y0: 0, y1: 100, yTicks: [0, 25, 50, 75, 100], yText: (v) => v + "%", height: 260,
+    aria: "Share of pictures recalled by damage", tip: (v, s, k) => pct(v) + " &plusmn; " + fmt(s.se[k], 1),
+    series: RECORDED.harm.map((h, k) => ({ name: h.p + " pictures", color: col[k], y: h.close.map((p) => p[0]), se: h.close.map((p) => p[1]) }))
+  });
+}
+
+// -------------------------------------------------------- panel 3: letters
+const choose = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return Math.round(r); };
+const spell = (set) => set.map((i) => E.ALPHABET[i]).join("");
+let COUNTED = null;
+function drawLetterSets() {
+  const size = Array.from({ length: 14 }, (_, k) => k + 1), top = COUNTED.examples[0].length;
+  lineChart("setChart", {
+    x: size, xText: (v) => v, xTip: (v) => v + (v > 1 ? " pictures" : " picture"), xLabel: "pictures stored in 100 neurons", y0: 0, y1: 100, yTicks: [0, 25, 50, 75, 100], yText: (v) => v + "%", height: 270,
+    aria: "Share of sets stored perfectly by size of the set", tip: (v) => (v > 0 && v < 0.95 ? fmt(v, 2) + "%" : pct(v)),
+    series: [{ name: "letters, every possible set counted", color: CONE, y: size.map((k) => 100 * COUNTED.found[k] / choose(26, k)) },
+      { name: "random pictures with as much ink as the letters", color: CMANY, y: RECORDED.sets[1].all.slice(0, 14) },
+      { name: "random pictures, half ink", color: CPROOF, y: RECORDED.sets[0].all.slice(0, 14), dash: "6 5" }]
+  });
+  el("setTiles").innerHTML = tile("Largest set of letters that fits", top, "none of the larger sets works, and I counted all 67,108,863 sets") + tile("Sets of five that fit", whole(COUNTED.examples.length), "of " + whole(choose(26, 5)) + ". One of them is " + spell(COUNTED.examples.find((s) => spell(s) === "JKNST") || COUNTED.examples[0]).split("").join(", ")) + tile("Random sets of ten that fit", pct(RECORDED.sets[1].all[9]), "of 1,000 sets with the ink share of the letters");
+}
+el("setRun").addEventListener("click", () => {
+  const t0 = performance.now(); el("setRun").disabled = true; el("setOut").textContent = "Counting.";
+  inSlices(E.countSteps(LETTERS), () => {}, (r) => { COUNTED = r; drawLetterSets(); el("setRun").disabled = false; el("setOut").textContent = "Done in " + fmt((performance.now() - t0) / 1000, 1) + " seconds, " + whole(r.nodes) + " decisions looked at. Perfect sets by size: " + r.found.slice(1, 7).map((c, k) => (k + 1) + ": " + whole(c)).join(", ") + ", and none above."; });
+});
+function drawSwallow() {
+  const W = E.hebb(LETTERS), ends = LETTERS.map((x) => E.settle(W, x).state), one = ends.every((s) => s.join() === ends[0].join());
+  el("swallow").innerHTML = ["A", "S", "X"].map((c) => figure(E.glyph(c), "The letter " + c, "start: " + c)).join("") + figure(ends[0], "What the network ends on", one ? "the end, from each of the 26 letters" : "the end, from A");
+  const S = ["E", "F", "L"], V = E.hebb(S.map(E.glyph));
+  el("clash").innerHTML = S.map((c) => figure(E.settle(V, E.glyph(c)).state, "Recall of " + c, "give it a perfect " + c)).join("");
+}
+
+// --------------------------------------------- panel 4: every single state
+let CSEED = 22;
+function drawCensus() {
+  const n = 12, p = +el("cP").value, set = E.randomSet(n, p, E.rng(CSEED)), c = E.census(E.hebb(set), n); el("cPV").textContent = p;
+  const share = { memory: 0, negative: 0, blend: 0, other: 0 };
+  const list = c.rest.map((b, k) => { const s = E.stateOf(b, n), id = E.identify(s, set); share[id.kind] += c.share[k]; return { b, s, id, share: c.share[k] }; }).sort((a, b) => b.share - a.share || a.b - b.b);
+  const word = (id) => (id.kind === "memory" ? "picture " + (id.of[0] + 1) : id.kind === "negative" ? "negative of " + (id.of[0] + 1) : id.kind === "blend" ? "blend" : "other"), colour = { memory: "#047857", negative: "#c2410c", blend: CFOUR, other: SUB };
+  const spot = new Map(); for (let b = 0; b < 1 << n; b++) { const key = E.wrongBits(E.stateOf(b, n), set[0]) + "|" + c.E[b]; spot.set(key, (spot.get(key) || 0) + 1); }
+  const lo = Math.min(...c.E), hi = Math.max(...c.E), W = 420, H = 300, X = (d) => 50 + d * (W - 68) / n, Y = (e) => 14 + (H - 58) * (hi - e) / (hi - lo || 1); let o = "";
+  for (const t of [hi, lo]) o += '<text x="40" y="' + (Y(t) + 4) + '" font-size="12" text-anchor="end" fill="' + SUB + '">' + whole(t) + "</text>";
+  for (let d = 0; d <= n; d += 2) o += '<text x="' + X(d) + '" y="' + (H - 24) + '" font-size="12" text-anchor="middle" fill="' + SUB + '">' + d + "</text>";
+  o += '<text x="' + W / 2 + '" y="' + (H - 6) + '" font-size="12" text-anchor="middle" fill="' + SUB + '">neurons that differ from picture 1</text><text x="14" y="' + H / 2 + '" font-size="12" text-anchor="middle" fill="' + SUB + '" transform="rotate(-90 14 ' + H / 2 + ')">energy</text>';
+  for (const [key, k] of spot) { const [d, e] = key.split("|").map(Number); o += '<circle cx="' + X(d).toFixed(1) + '" cy="' + Y(e).toFixed(1) + '" r="' + (1.2 + Math.sqrt(k) * 0.42).toFixed(1) + '" fill="#cbd5e1"/>'; }
+  for (const r of list) o += '<circle cx="' + X(E.wrongBits(r.s, set[0])).toFixed(1) + '" cy="' + Y(c.E[r.b]).toFixed(1) + '" r="6" fill="none" stroke="' + colour[r.id.kind] + '" stroke-width="2.5"/>';
+  el("cMap").innerHTML = o;
+  el("cList").innerHTML = list.slice(0, 12).map((r) => figure(r.s, word(r.id), '<b style="color:' + colour[r.id.kind] + '">' + word(r.id) + "</b><br>" + pct(100 * r.share), 4)).join("");
+  el("cBars").innerHTML = bars([["a stored picture", 100 * share.memory, CPROOF], ["a negative", 100 * share.negative, CONE], ["a blend of three", 100 * share.blend, CFOUR], ["something else", 100 * share.other, SUB]]) + '<p class="lbl" style="margin-top:12px">If all neurons update together</p>' + bars([["loops for ever", 100 * c.looping, "#334155"]]);
+  el("cNote").innerHTML = "Seed " + CSEED + ", " + p + (p > 1 ? " random pictures" : " random picture") + " of 12 pixels, drawn 4 wide and 3 high. " + list.length + " of the 4,096 states are resting states" + (list.length > 12 ? ", the 12 most likely are drawn" : "") + ". A grey dot is a group of states, larger when there are more of them, and the rings are the resting states.";
+}
+el("cP").addEventListener("input", drawCensus); el("cSeed").addEventListener("click", () => { CSEED++; drawCensus(); });
+
+// -------------------------------------------------------- panel 5: softmax
+const BETAS = RECORDED.soft.map((r) => r.beta); let SCUE = 1;
+el("sL").innerHTML = Array.from(E.ALPHABET, (c) => "<option" + (c === "R" ? " selected" : "") + ">" + c + "</option>").join(""); el("sB").max = BETAS.length - 1; el("sB").value = BETAS.indexOf(0.1);
+function drawSoft() {
+  const c = el("sL").value, k = E.ALPHABET.indexOf(c), beta = BETAS[+el("sB").value]; el("sBV").textContent = beta;
+  const cue = E.damaged(LETTERS[k], 20, E.rng(900 + 31 * SCUE + k)), { path, shares } = E.settleSoft(LETTERS, cue, beta), last = path[path.length - 1];
+  const wrong = (s) => E.wrongBits(E.signs(s), LETTERS[k]), tell = (s) => (wrong(s) === 0 ? "all pixels on the right side" : wrong(s) + (wrong(s) === 1 ? " pixel" : " pixels") + " on the wrong side");
+  el("sPics").innerHTML = figure(cue, "The damaged letter", c + " with 20 pixels flipped") + figure(path[1], "After one update", "one update: " + tell(path[1])) + figure(last, "After settling", "settled after " + (path.length - 1) + ": " + tell(last));
+  const one = shares[0], end = shares[shares.length - 1], W = 560, H = 130, w = (W - 20) / 26, bar = (x, v, color) => '<rect x="' + x.toFixed(1) + '" y="' + (H - 22 - 98 * v).toFixed(1) + '" width="' + (w / 2 - 1.5).toFixed(1) + '" height="' + (98 * v).toFixed(1) + '" fill="' + color + '"/>';
+  el("sShares").innerHTML = one.map((v, i) => bar(11 + i * w, v, CMANY) + bar(10 + i * w + w / 2, end[i], CONE) + '<text x="' + (10 + i * w + w / 2).toFixed(1) + '" y="' + (H - 6) + '" font-size="12" text-anchor="middle" fill="' + (i === k ? INK : SUB) + '" font-weight="' + (i === k ? 800 : 400) + '">' + E.ALPHABET[i] + "</text>").join("") + '<line x1="10" x2="' + (W - 10) + '" y1="' + (H - 22) + '" y2="' + (H - 22) + '" stroke="' + GRID + '"/>';
+  const top = end.indexOf(Math.max(...end)), at = E.attention([cue], LETTERS, LETTERS)[0], same = E.recallSoft(LETTERS, cue, 0.1).state, gap = Math.max(...at.map((v, i) => Math.abs(v - same[i])));
+  el("sSay").innerHTML = "In the first update " + c + " has a share of " + pct(100 * one[k]) + ". Once settled, the largest share is " + pct(100 * end[top]) + ", for " + E.ALPHABET[top] + ".";
+  el("sAtt").innerHTML = "Attention check: softmax(Q K<sup>T</sup> / &radic;100) V, with this cue as the query and the letters as keys and values, gives the same 100 numbers as one update at sharpness 0.1. Largest difference: " + (gap === 0 ? "exactly 0" : gap.toExponential(1)) + ".";
+}
+for (const id of ["sL", "sB"]) el(id).addEventListener("input", drawSoft); el("sNew").addEventListener("click", () => { SCUE++; drawSoft(); });
+function drawSoftStudy() {
+  const R = RECORDED.soft, get = (k) => ({ y: R.map((r) => r[k][0]), se: R.map((r) => r[k][1]) });
+  lineChart("sChart", {
+    x: BETAS, even: true, xText: (v) => v, xTip: (v) => "sharpness " + v, xLabel: "sharpness", y0: 0, y1: 100, yTicks: [0, 25, 50, 75, 100], yText: (v) => v + "%", height: 270, aria: "Share of damaged letters recalled by sharpness",
+    tip: (v, s, k) => pct(v) + " &plusmn; " + fmt(s.se[k], 1), marks: [{ x: 0.1, label: "1 / √100" }],
+    series: [Object.assign({ name: "after one update", color: CMANY }, get("once")), Object.assign({ name: "after settling", color: CONE }, get("settled"))]
+  });
+  table("sBig", ["random pictures stored", "pixels flipped", "softmax net, one update", "plain search for the closest", "pixels it has to keep"], RECORDED.big.map((b) => ({ cells: [whole(b.p), b.flips + " of 100", b.right + " of " + b.cues, b.lookup + " of " + b.cues, whole(b.p * 100)] })));
+}
+
+// ----------------------------------------------- tables in the text, code
+function drawTextTables() {
+  const sgn = (v) => (v > 0 ? "+" + v : v < 0 ? "&minus;" + -v : "0"), a = [1, 1, -1], b = [1, -1, -1], W = E.hebb([a, b].map((x) => Int8Array.from(x))), word = (x, i, j) => (x[i] * x[j] > 0 ? "same, +1" : "different, &minus;1");
+  table("tHebb", ["pair of neurons", "picture 1: + + &minus;", "picture 2: + &minus; &minus;", "weight"], [[0, 1], [0, 2], [1, 2]].map(([i, j]) => ({ cells: [(i + 1) + " and " + (j + 1), word(a, i, j), word(b, i, j), sgn(W[i * 3 + j])] })));
+  const two = E.hebb([Int8Array.from([1, 1])]), pair = (s) => "(" + Array.from(s, sgn).join(", ") + ")", go = E.together(two, Int8Array.from([1, -1])), turn = E.settle(two, Int8Array.from([1, -1]));
+  table("tLoop", ["step", "both at once", "one at a time"], [0, 1, 2, 3].map((t) => ({ cells: [t || "start", pair(go.path[t % 2]), t === 0 ? pair([1, -1]) : pair(turn.state)] })));
+  const c = RECORDED.cap.find((q) => q.n === 1000), row = (l, t) => { const i = RECORDED.loads.indexOf(l); return { cells: [t, c.p[i], pct(c.close[i][0]), pct(c.exact[i][0]), pct(c.all[i])] }; };
+  table("tThree", ["rule for 1,000 neurons", "pictures", "at most 5% wrong", "every neuron right", "networks with no error at all"], [row(0.036, "N / (4 ln N): all perfect"), row(0.072, "N / (2 ln N): most perfect"), row(0.138, "0.138 N: nearly right")]);
+  table("tExact", ["pictures in 12 neurons", "a stored picture", "a negative", "a blend", "something else"], RECORDED.exact.map((r) => ({ cells: [r.p, pct(r.memory[0]), pct(r.negative[0]), pct(r.blend[0]), pct(r.other[0])] })));
+  table("tNoise", ["pictures in 100 neurons", "a stored picture", "a negative", "a blend", "something else"], RECORDED.noise.map((r) => ({ cells: [r.p, pct(r.memory[0]), pct(r.negative[0]), pct(r.blend[0]), pct(r.other[0])] })));
+}
+const source = (id, ...names) => { el(id).textContent = names.map((n) => String(ENGINE[n]).replace(/\n {2}/g, "\n")).join("\n\n"); };
+source("code1", "addPicture", "hebb"); source("code2", "fieldOf", "energy", "unhappy"); source("code3", "settle"); source("code4", "together");
+source("code5", "identify"); source("code6", "census"); source("code7", "trialSteps", "loadAt", "limit"); source("code8", "projection", "countSteps"); source("code9", "recallSoft", "energySoft", "attention");
+
+// ------------------------------------------------------------- self-check
+// One check per turn of the event loop, so the page never freezes.
+function runChecks(done) {
+  const T = [], t = (label, test, detail) => T.push([label, test, detail]), e1 = (v) => v.toExponential(1), same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+  const slowEnergy = (W, s) => { let e = 0; for (let i = 0; i < s.length; i++) for (let j = i + 1; j < s.length; j++) e -= W[i * s.length + j] * s[i] * s[j]; return e; };
+  t("26 letters of 10 &times; 10 pixels, all different, none the negative of another", () => LETTERS.length === 26 && LETTERS.every((x) => x.length === 100) && LETTERS.every((x, i) => LETTERS.every((y, j) => i === j || Math.abs(E.overlap(x, y)) < 100)));
+  t("Weights are symmetric, whole, and no neuron is tied to itself", () => { const W = E.hebb(LETTERS); for (let i = 0; i < 100; i++) for (let j = 0; j < 100; j++) if (W[i * 100 + j] !== W[j * 100 + i] || (i === j && W[i * 100 + j] !== 0) || Math.abs(W[i * 100 + j]) > 26) return false; return true; });
+  t("A weight is the number of pictures where two neurons agree minus the number where they differ", () => { const S = E.randomSet(30, 9, E.rng(2)), W = E.hebb(S); for (let i = 0; i < 30; i++) for (let j = 0; j < i; j++) { const a = S.filter((x) => x[i] === x[j]).length; if (W[i * 30 + j] !== 2 * a - 9) return false; } return true; });
+  t("Energy by fields equals the sum over all pairs", () => { const r = E.rng(3), W = E.hebb(E.randomSet(60, 8, r)); for (let k = 0; k < 20; k++) { const s = E.randomPattern(60, r); if (E.energy(W, s) !== slowEnergy(W, s)) return false; } return true; }, "20 states, exact whole numbers");
+  t("Every single flip lowers the energy, and the running total is right", () => { let n = 0; for (let k = 0; k < 30; k++) { const r = E.rng(40 + k), W = E.hebb(E.randomSet(80, 3 + k, r)), q = E.settle(W, E.randomPattern(80, r), E.shuffled(80, r)); for (let i = 1; i < q.path.length; i++) { n++; if (!(q.path[i] < q.path[i - 1])) return false; } if (q.path[q.path.length - 1] !== slowEnergy(W, q.state)) return false; } return { ok: n > 300, note: whole(n) + " flips in 30 networks" }; });
+  t("One at a time always ends at rest", () => { for (let k = 0; k < 40; k++) { const r = E.rng(80 + k), W = E.hebb(E.randomSet(70, 1 + k, r)); if (!E.isStable(W, E.settle(W, E.randomPattern(70, r)).state)) return false; } return true; }, "40 networks");
+  t("All at once never needs more than a loop of two", () => { let two = 0; for (let k = 0; k < 120; k++) { const r = E.rng(200 + k), W = E.hebb(E.randomSet(40, 1 + k % 12, r)), q = E.together(W, E.randomPattern(40, r)); if (!q.loop) return false; two += q.loop === 2; } return { ok: two > 0, note: two + " of 120 random starts ended in a loop of two" }; });
+  t("Two neurons that want to agree swap for ever when updated together", () => E.together(E.hebb([Int8Array.from([1, 1])]), Int8Array.from([1, -1])).loop === 2);
+  t("One picture, 12 neurons: exactly 924 of 4,096 states loop", () => { const c = E.census(E.hebb(E.randomSet(12, 1, E.rng(5))), 12); return c.looping * 4096 === 924 && c.rest.length === 2; }, "the states that agree with the picture in exactly half of the neurons, 12 choose 6");
+  t("Census: the resting states are exactly the states with no lower neighbour", () => { const c = E.census(E.hebb(E.randomSet(10, 4, E.rng(6))), 10), rest = new Set(c.rest); for (let b = 0; b < 1024; b++) { let low = true; for (let i = 0; i < 10; i++) if (c.E[b ^ 1 << i] < c.E[b]) low = false; if (low !== rest.has(b)) return false; } return true; }, "all 1,024 states of 10 neurons");
+  t("Census: the chances add up to 1, and a picture and its negative get the same", () => { const S = E.randomSet(11, 3, E.rng(8)), c = E.census(E.hebb(S), 11), at = (b) => c.share[c.rest.indexOf(b)]; return Math.abs(c.share.reduce((a, b) => a + b, 0) - 1) < 1e-12 && c.rest.every((b) => Math.abs(at(b) - at(2047 - b)) < 1e-12); });
+  t("The exact chances match 20,000 random runs", () => { const S = E.randomSet(8, 3, E.rng(9)), W = E.hebb(S), c = E.census(W, 8), r = E.rng(10), hit = c.rest.map(() => 0); for (let k = 0; k < 20000; k++) { let b = Math.floor(r() * 256); while (c.wish[b]) { const u = []; for (let i = 0; i < 8; i++) if (c.wish[b] >> i & 1) u.push(i); b ^= 1 << u[Math.floor(r() * u.length)]; } hit[c.rest.indexOf(b)]++; } const w = Math.max(...hit.map((h, k) => Math.abs(h / 20000 - c.share[k]))); return { ok: w < 0.015, note: c.rest.length + " resting states, largest gap " + fmt(100 * w, 2) + " points" }; });
+  t("J, K, N, S and T fit: each rests, and most copies with 10 flipped pixels return", () => { const S = Array.from("JKNST", E.glyph), W = E.hebb(S), r = E.rng(11); let back = 0; for (const x of S) for (let k = 0; k < 20; k++) back += same(E.settle(W, E.damaged(x, 10, r)).state, x); return { ok: E.allStable(W, S) && back > 90, note: back + " of 100 damaged copies came back perfect" }; });
+  t("E, F and L do not fit: the network turns a perfect F into an E", () => same(E.settle(E.hebb(Array.from("EFL", E.glyph)), E.glyph("F")).state, E.glyph("E")));
+  t("All 26 letters stored: every letter ends on the same picture, an O with two wrong pixels", () => { const W = E.hebb(LETTERS), ends = LETTERS.map((x) => E.settle(W, x).state); return ends.every((s) => same(s, ends[0])) && E.wrongBits(E.glyph("O"), ends[0]) === 2 && LETTERS.every((x) => E.wrongBits(x, ends[0]) >= 2); });
+  t("No set of six or more letters is stored perfectly, counted now", () => { const f = COUNTED.found; return { ok: f.slice(6).every((v) => v === 0) && f[5] === 300 && f[2] === 325, note: "sizes 1 to 6: " + f.slice(1, 7).join(", ") }; });
+  t("The count agrees with testing all 2,600 sets of three directly", () => { let n = 0; for (let a = 0; a < 26; a++) for (let b = a + 1; b < 26; b++) for (let c = b + 1; c < 26; c++) { let ok = true; const S = [LETTERS[a], LETTERS[b], LETTERS[c]], M = S.map((x) => S.map((y) => E.overlap(x, y))); for (let k = 0; k < 3 && ok; k++) for (let i = 0; i < 100; i++) if (S[k][i] * (S[0][i] * M[0][k] + S[1][i] * M[1][k] + S[2][i] * M[2][k]) < 3) { ok = false; break; } n += ok; } return { ok: n === COUNTED.found[3], note: n + " sets" }; });
+  t("The projection rule holds all 26 letters", () => { const W = E.projection(LETTERS); return E.allStable(W, LETTERS); });
+  t("The theory peaks at 0.1379 pictures per neuron with 1.6% wrong", () => { const l = E.limit(); return { ok: Math.abs(l.load - 0.1379056) < 1e-6 && Math.abs(l.wrong - 0.0163) < 1e-4, note: fmt(l.load, 6) + " and " + fmt(100 * l.wrong, 3) + "%" }; });
+  t("A fresh run of 20 networks agrees with the stored table, 100 neurons, 14 pictures", () => { let close = 0; for (let s = 1; s <= 20; s++) close += E.trial(100, 14, 9000 + s).close; const got = 100 * close / 280, want = RECORDED.cap[0].close[RECORDED.loads.indexOf(0.138)][0]; return { ok: Math.abs(got - want) < 8, note: pct(got) + " now, " + pct(want) + " stored" }; });
+  t("Softmax update never raises its energy", () => { const r = E.rng(12); let worst = -Infinity; for (const beta of [0.05, 0.1, 0.5, 2]) for (let k = 0; k < 10; k++) { const { path } = E.settleSoft(LETTERS, E.randomPattern(100, r), beta, 40); for (let i = 1; i < path.length; i++) worst = Math.max(worst, E.energySoft(LETTERS, path[i], beta) - E.energySoft(LETTERS, path[i - 1], beta)); } return { ok: worst < 1e-9, note: "largest change " + e1(worst) }; });
+  t("The softmax update is one downhill step of size 1 on that energy", () => { const r = E.rng(13), s = Float64Array.from({ length: 100 }, () => 2 * r() - 1), z = E.recallSoft(LETTERS, s, 0.1).state; let w = 0; for (let i = 0; i < 100; i += 7) { const u = s.slice(), d = s.slice(); u[i] += 1e-4; d[i] -= 1e-4; w = Math.max(w, Math.abs(s[i] - (E.energySoft(LETTERS, u, 0.1) - E.energySoft(LETTERS, d, 0.1)) / 2e-4 - z[i])); } return { ok: w < 1e-6, note: "worst gap " + e1(w) }; });
+  t("One update at sharpness 1/&radic;100 equals the attention formula", () => { const r = E.rng(14), q = [0, 1, 2].map(() => E.randomPattern(100, r)), A = E.attention(q, LETTERS, LETTERS); return q.every((s, k) => { const z = E.recallSoft(LETTERS, s, 1 / Math.sqrt(100)).state; return A[k].every((v, i) => Math.abs(v - z[i]) < 1e-12); }); });
+  t("At sharpness 2 the softmax net brings back all 26 undamaged letters", () => LETTERS.every((x) => same(E.signs(E.recallSoft(LETTERS, x, 2).state), x)));
+  t("At sharpness 0.1 settling is worse than one update, in the stored table and in a fresh run", () => { const R = RECORDED.soft.find((r) => r.beta === 0.1); let a = 0, b = 0; for (let s = 1; s <= 3; s++) { const q = E.softLetters(0.1, 700 + s); a += q.once; b += q.settled; } return { ok: R.once[0] > R.settled[0] && a > b, note: a + " of 78 after one update, " + b + " after settling" }; });
+  const out = []; let bad = 0, k = 0;
+  (function next() {
+    if (k === T.length) {
+      el("selftest").innerHTML = '<p class="note" style="margin:0 0 8px"><b class="' + (bad ? "warn" : "ok") + '">' + T.length + " checks, " + (bad ? bad + " FAILED" : "all passing") + "</b></p>" + out.join("");
+      done(); return;
+    }
+    const [label, test, detail] = T[k++]; let good = false, note = detail || "";
+    try { const r = test(); good = r === true || Boolean(r && r.ok === true); if (r && r.note) note = r.note; } catch (e) { note = "threw: " + e.message; }
+    if (!good) { bad++; console.error("self-check failed: " + label + " " + note); }
+    out.push('<div><span class="' + (good ? "ok" : "warn") + '">' + (good ? "PASS" : "FAIL") + "</span><span>" + label + '</span><span class="m">' + note + "</span></div>");
+    setTimeout(next, 0);
+  })();
+}
+
+loadSet(); drawCapacity(); drawHarm(); loadLabel(); drawCensus(); drawSoft(); drawSoftStudy(); drawSwallow(); drawTextTables();
+inSlices(E.countSteps(LETTERS), () => {}, (r) => { COUNTED = r; drawLetterSets(); setTimeout(() => runChecks(() => {}), 50); });
+</script>
+</body>
+</html>
